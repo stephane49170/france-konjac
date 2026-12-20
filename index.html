@@ -731,4 +731,279 @@ document.getElementById('product-form').addEventListener('submit', e => {
   const item = {
     nom: document.getElementById('p-nom').value.trim(),
     gamme: document.getElementById('p-gamme').value,
-    stock: Math.max(0, parseInt(document.getElementById('p-stock
+    stock: Math.max(0, parseInt(document.getElementById('p-stock').value, 10) || 0),
+    revient: Math.max(0, parseFloat(document.getElementById('p-revient').value) || 0),
+    revente: Math.max(0, parseFloat(document.getElementById('p-revente').value) || 0)
+  };
+  if (idx >= 0 && db.produits[idx]) db.produits[idx] = item;
+  else db.produits.push(item);
+  save(); closeProductModal(); render();
+});
+
+function openStatusModal(id, statut) {
+  const m = db.magasins.find(x => x.id === id); if (!m) return;
+  document.getElementById('s-id').value = id;
+  document.getElementById('s-statut').value = statut;
+  document.getElementById('status-modal-title').textContent = 'Passer "' + m.nom + '" en ' + statut;
+  document.getElementById('s-commentaire').value = m.commentaire || '';
+  document.getElementById('status-modal').style.display = 'flex';
+}
+function closeStatusModal() { document.getElementById('status-modal').style.display = 'none'; }
+function confirmStatusChange() {
+  const id = document.getElementById('s-id').value;
+  const statut = document.getElementById('s-statut').value;
+  const commentaire = document.getElementById('s-commentaire').value.trim();
+  if (!commentaire) { alert('Merci de saisir un commentaire pour la reprise par l’équipe.'); return; }
+  const m = db.magasins.find(x => x.id === id); if (!m) return;
+  m.statut = statut;
+  m.commentaire = commentaire;
+  m.notes = Array.isArray(m.notes) ? m.notes : [];
+  m.notes.push({ date: TODAY, auteur: me?.name || 'Équipe', texte: 'Statut → ' + statut + ' : ' + commentaire });
+  save(); closeStatusModal(); render();
+}
+
+function markRelanceFaite(id) {
+  const m = db.magasins.find(x => x.id === id); if (!m) return;
+  m.dateRelanceFaite = TODAY;
+  m.dateRelancePrevue = '';
+  m.notes = Array.isArray(m.notes) ? m.notes : [];
+  m.notes.push({ date: TODAY, auteur: me?.name || 'Équipe', texte: 'Relance effectuée.' });
+  save(); render();
+}
+
+function adj(i, d) { if (me?.role !== 'PDG') return; db.produits[i].stock = Math.max(0, db.produits[i].stock + d); save(); render(); }
+
+function exportCSV() {
+  const headers = ['Agence','Contact','Ville','Reseau','Commercial','DateContact','DateRelancePrevue','DateRelanceFaite','Statut','Commentaire','TarifHT'];
+  const rows = db.magasins.map(m => [m.nom,m.contact,m.ville,m.reseau,m.comm,m.dateContact,m.dateRelancePrevue,m.dateRelanceFaite,normalizeStatut(m.statut),m.commentaire,m.tarif]
+    .map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'));
+  const blob = new Blob([headers.join(';') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'france-konjac-crm.csv';
+  a.click();
+}
+
+function importCSV(ev) {
+  const file = ev.target.files?.[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = reader.result.split(/\r?\n/).filter(Boolean);
+    const sep = lines[0]?.includes(';') ? ';' : ',';
+    const imported = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+      if (!cols[0]) continue;
+      imported.push({
+        id: 'imp_' + Date.now() + '_' + i,
+        nom: cols[0], contact: cols[1] || '', ville: cols[2] || '', reseau: cols[3] || 'Autre',
+        comm: getReferents().some(u => u.name === cols[4]) ? cols[4] : 'Hélène MARIONNEAU',
+        dateContact: cols[5] || TODAY,
+        dateRelancePrevue: cols[6] || '', dateRelanceFaite: cols[7] || '',
+        statut: normalizeStatut(cols[8]), commentaire: cols[9] || '',
+        tarif: parseFloat(cols[10]) || 24.0, notes: []
+      });
+    }
+    if (imported.length) { db.magasins = imported.concat(db.magasins); save(); render(); alert(imported.length + ' fiches importées.'); }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+function getFilteredClients() {
+  const comm = document.getElementById('f-comm')?.value || '';
+  const statut = document.getElementById('f-statut')?.value || '';
+  const rel = document.getElementById('f-relance')?.value || '';
+  const q = (document.getElementById('f-search')?.value || '').toLowerCase().trim();
+  return db.magasins.filter(m => {
+    const st = normalizeStatut(m.statut);
+    if (comm && m.comm !== comm) return false;
+    if (statut && st !== statut) return false;
+    if (rel === 'due' && (!m.dateRelancePrevue || m.dateRelancePrevue > TODAY)) return false;
+    if (rel === 'done' && !m.dateRelanceFaite) return false;
+    if (q) {
+      const notesTxt = (m.notes || []).map(n => n.texte).join(' ');
+      const hay = [m.nom, m.contact, m.ville, m.reseau, m.comm, m.commentaire, notesTxt].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function mkChart(id, cfg) {
+  const el = document.getElementById(id); if (!el || typeof Chart === 'undefined') return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(el, cfg);
+}
+
+function drawProspectionCharts() {
+  if (!isLead()) return;
+  const ym = TODAY.slice(0, 7);
+  const yr = TODAY.slice(0, 4);
+  const names = db.users.map(u => u.name);
+  const monthCounts = names.map(n => db.magasins.filter(m => m.comm === n && (m.dateContact || '').startsWith(ym)).length);
+  const yearCounts = names.map(n => db.magasins.filter(m => m.comm === n && (m.dateContact || '').startsWith(yr)).length);
+  const palette = ['#081B38', '#7DA663', '#EA580C', '#8B151A', '#2563EB', '#0D9488'];
+  const cfgM = {
+    type: 'pie',
+    data: { labels: names, datasets: [{ data: monthCounts, backgroundColor: names.map((_, i) => palette[i % palette.length]) }] },
+    options: { responsive: true, maintainAspectRatio: false }
+  };
+  const cfgY = {
+    type: 'pie',
+    data: { labels: names, datasets: [{ data: yearCounts, backgroundColor: names.map((_, i) => palette[i % palette.length]) }] },
+    options: { responsive: true, maintainAspectRatio: false }
+  };
+  mkChart('c-prosp-month', cfgM);
+  mkChart('c-prosp-year', cfgY);
+  if (document.getElementById('tab-equipe').style.display !== 'none') {
+    mkChart('c-comm-month', { ...cfgM, data: { ...cfgM.data, datasets: cfgM.data.datasets.map(d => ({ ...d })) } });
+    mkChart('c-comm-year', { ...cfgY, data: { ...cfgY.data, datasets: cfgY.data.datasets.map(d => ({ ...d })) } });
+  }
+}
+
+function drawEquipe() {
+  drawProspectionCharts();
+  const comms = db.users.map(u => u.name);
+  mkChart('c-comm-orders', {
+    type: 'bar',
+    data: { labels: comms, datasets: [
+      { label: 'Actifs (vert)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'Client actif').length), backgroundColor: '#16A34A' },
+      { label: 'En attente (orange)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'En attente de décision').length), backgroundColor: '#EA580C' },
+      { label: 'Refus (rouge)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'Refus').length), backgroundColor: '#DC2626' }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+  mkChart('c-comm-relances', {
+    type: 'bar',
+    data: { labels: comms, datasets: [
+      { label: 'Relances prévues', data: comms.map(c => db.magasins.filter(m => m.comm === c && m.dateRelancePrevue).length), backgroundColor: '#081B38' },
+      { label: 'Relances faites', data: comms.map(c => db.magasins.filter(m => m.comm === c && m.dateRelanceFaite).length), backgroundColor: '#7DA663' }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+}
+
+function drawEnvois() {
+  mkChart('c-envois-line', { type: 'line', data: { labels: ['Juil','Août','Sept','Oct','Nov','Déc'], datasets: [{ label: 'Colis expédiés', data: [210,265,305,390,440,520], borderColor: '#081B38', backgroundColor: 'rgba(125,166,99,0.2)', fill: true }] }, options: { responsive: true, maintainAspectRatio: false } });
+  const map = {}; db.envois.forEach(e => map[e.dest] = (map[e.dest] || 0) + e.colis);
+  mkChart('c-envois-pie', { type: 'pie', data: { labels: Object.keys(map), datasets: [{ data: Object.values(map), backgroundColor: ['#081B38','#8B151A','#7DA663'] }] }, options: { responsive: true, maintainAspectRatio: false } });
+}
+
+function drawRapports() {
+  mkChart('c-evo', { type: 'line', data: { labels: ['Juil','Août','Sept','Oct','Nov','Déc'], datasets: [{ label: 'Adhésions', data: [4,7,12,19,28,36], borderColor: '#7DA663' }, { label: 'Appels', data: [22,34,48,62,79,94], borderColor: '#081B38' }] }, options: { responsive: true, maintainAspectRatio: false } });
+  const st = {}; db.magasins.forEach(m => { const k = normalizeStatut(m.statut); st[k] = (st[k] || 0) + 1; });
+  mkChart('c-stat', { type: 'pie', data: { labels: Object.keys(st), datasets: [{ data: Object.values(st), backgroundColor: ['#16A34A','#EA580C','#DC2626','#64748B','#111827'] }] }, options: { responsive: true, maintainAspectRatio: false } });
+  const rs = {}; db.magasins.forEach(m => rs[m.reseau] = (rs[m.reseau] || 0) + 1);
+  mkChart('c-res', { type: 'pie', data: { labels: Object.keys(rs), datasets: [{ data: Object.values(rs), backgroundColor: ['#081B38','#7DA663','#8B151A'] }] }, options: { responsive: true, maintainAspectRatio: false } });
+  mkChart('c-stock', { type: 'bar', data: { labels: db.produits.map(p => p.nom.split(' ')[0] + ' ' + p.gamme[0]), datasets: [{ label: 'Stock', data: db.produits.map(p => p.stock), backgroundColor: '#081B38' }] }, options: { responsive: true, maintainAspectRatio: false } });
+}
+
+function render() {
+  const isPdg = me?.role === 'PDG';
+  const lead = isLead();
+  const totalStock = db.produits.reduce((s, p) => s + p.stock, 0);
+  const ca = db.envois.reduce((s, e) => s + e.colis * e.pv, 0);
+  const actifs = db.magasins.filter(m => normalizeStatut(m.statut) === 'Client actif').length;
+  const attentes = db.magasins.filter(m => normalizeStatut(m.statut) === 'En attente de décision').length;
+  const refus = db.magasins.filter(m => normalizeStatut(m.statut) === 'Refus').length;
+  const relancesDues = db.magasins.filter(m => m.dateRelancePrevue && m.dateRelancePrevue <= TODAY);
+
+  document.getElementById('kpis').innerHTML =
+    '<div class="card"><div>Clients</div><div style="font-size:24px;font-weight:800;">' + db.magasins.length + '</div></div>'
+    + '<div class="card"><div><span class="dot dot-green"></span> Actifs</div><div style="font-size:24px;font-weight:800;color:#16A34A;">' + actifs + '</div></div>'
+    + '<div class="card"><div><span class="dot dot-orange"></span> En attente</div><div style="font-size:24px;font-weight:800;color:#EA580C;">' + attentes + '</div></div>'
+    + '<div class="card"><div><span class="dot dot-red"></span> Refus</div><div style="font-size:24px;font-weight:800;color:#DC2626;">' + refus + '</div></div>'
+    + '<div class="card"><div>Relances à faire</div><div style="font-size:24px;font-weight:800;color:#8B151A;">' + relancesDues.length + '</div></div>'
+    + '<div class="card"><div>Stock fini</div><div style="font-size:24px;font-weight:800;">' + totalStock + ' colis</div></div>'
+    + (isPdg ? '<div class="card"><div>CA expédié HT</div><div style="font-size:24px;font-weight:800;">' + ca.toFixed(0) + ' €</div></div>' : '');
+
+  document.getElementById('due-list').innerHTML = relancesDues.length
+    ? relancesDues.map(m => '<div style="padding:4px 0;"><span class="dot ' + dotClass(m.statut) + '"></span> <button class="client-link" onclick="openClientModal(\'' + m.id + '\')">' + esc(m.nom) + '</button> — prévue le <span class="due">' + esc(m.dateRelancePrevue) + '</span> — ' + esc(m.commentaire) + '</div>').join('')
+    : 'Aucune relance en retard ou prévue aujourd’hui.';
+
+  document.getElementById('cross').innerHTML = db.produits.map(p => '<div>' + p.nom + ' (' + p.gamme + ') : <strong>' + p.stock + ' colis</strong></div>').join('');
+
+  const filtered = getFilteredClients();
+  document.getElementById('crm-body').innerHTML = filtered.map(m => {
+    const st = normalizeStatut(m.statut);
+    const isDue = m.dateRelancePrevue && m.dateRelancePrevue <= TODAY;
+    const lastNote = Array.isArray(m.notes) && m.notes.length ? m.notes[m.notes.length - 1] : null;
+    return '<tr>'
+      + '<td><span class="status-cell"><span class="dot ' + dotClass(st) + '"></span>' + esc(st) + '</span></td>'
+      + '<td><button class="client-link" onclick="openClientModal(\'' + m.id + '\')">' + esc(m.nom) + '</button><br><span style="color:var(--muted);">' + esc(m.contact || '—') + ' · ' + esc(m.ville) + '</span></td>'
+      + '<td>' + esc(m.comm) + '</td>'
+      + '<td>Contact : ' + esc(m.dateContact || '—') + '<br>Relance prévue : <span class="' + (isDue ? 'due' : '') + '">' + esc(m.dateRelancePrevue || '—') + '</span><br>Relance faite : ' + esc(m.dateRelanceFaite || '—') + '</td>'
+      + '<td style="max-width:250px;">' + esc(m.commentaire || '—') + (lastNote ? '<br><span style="font-size:11px;color:var(--muted);">Dernier écrit (' + esc(lastNote.auteur) + ', ' + esc(lastNote.date) + ') : ' + esc(lastNote.texte) + '</span>' : '') + '</td>'
+      + '<td class="lead-only" style="display:' + (lead ? 'table-cell' : 'none') + '">' + (Number(m.tarif) || 0).toFixed(2) + ' €</td>'
+      + '<td><div class="row-actions">'
+        + '<button class="btn btn-sm btn-primary" onclick="openClientModal(\'' + m.id + '\')">Ouvrir fiche</button>'
+        + (m.dateRelancePrevue ? '<button class="btn btn-sm btn-konjac" onclick="markRelanceFaite(\'' + m.id + '\')">Relance faite</button>' : '')
+        + '<button class="btn btn-sm btn-warn" onclick="openStatusModal(\'' + m.id + '\',\'Désactivé\')">Désactiver</button>'
+        + '<button class="btn btn-sm btn-danger" onclick="openStatusModal(\'' + m.id + '\',\'Indésirable\')">Indésirable</button>'
+      + '</div></td>'
+      + '</tr>';
+  }).join('') || '<tr><td colspan="7">Aucune fiche ne correspond aux filtres.</td></tr>';
+
+  document.getElementById('comm-body').innerHTML = db.users.map(u => {
+    const c = u.name;
+    const list = db.magasins.filter(m => m.comm === c);
+    return '<tr>'
+      + '<td><strong>' + esc(c) + '</strong></td>'
+      + '<td>' + esc(u.statutEmbauche || u.role) + ' · ' + esc(u.butEmbauche || '—') + '</td>'
+      + '<td>' + list.length + '</td>'
+      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Client actif').length + '</td>'
+      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'En attente de décision').length + '</td>'
+      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Refus').length + '</td>'
+      + '<td>' + list.filter(m => m.dateRelancePrevue).length + '</td>'
+      + '<td>' + list.filter(m => m.dateRelanceFaite).length + '</td>'
+      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Désactivé' || normalizeStatut(m.statut) === 'Indésirable').length + '</td>'
+      + '</tr>';
+  }).join('');
+
+  document.getElementById('stock-body').innerHTML = db.produits.map((p, i) => {
+    const rev = Number(p.revient) || 0;
+    const vente = Number(p.revente ?? p.revient) || 0;
+    const marge = vente - rev;
+    return '<tr>'
+      + '<td>' + (isPdg ? '<button class="client-link" onclick="openProductModal(' + i + ')">' + esc(p.nom) + '</button>' : esc(p.nom)) + '</td>'
+      + '<td>' + esc(p.gamme) + '</td>'
+      + '<td>' + p.stock + '</td>'
+      + '<td class="lead-only" style="display:' + (lead ? 'table-cell' : 'none') + '">' + rev.toFixed(2) + ' €</td>'
+      + '<td class="lead-only" style="display:' + (lead ? 'table-cell' : 'none') + '">' + vente.toFixed(2) + ' €</td>'
+      + '<td class="lead-only" style="display:' + (lead ? 'table-cell' : 'none') + '">' + marge.toFixed(2) + ' €</td>'
+      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '"><div class="row-actions"><button class="btn btn-sm btn-primary" onclick="openProductModal(' + i + ')">Fiche produit</button><button class="btn btn-sm" onclick="adj(' + i + ',-10)">-10</button><button class="btn btn-sm btn-konjac" onclick="adj(' + i + ',20)">+20</button></div></td>'
+      + '</tr>';
+  }).join('');
+
+  document.getElementById('admin-tarifs').innerHTML = db.produits.map(p => {
+    const rev = Number(p.revient) || 0;
+    const vente = Number(p.revente ?? p.revient) || 0;
+    return '<tr><td>' + esc(p.nom) + '</td><td>' + esc(p.gamme) + '</td><td>' + rev.toFixed(2) + ' €</td><td>' + vente.toFixed(2) + ' €</td><td>' + (vente - rev).toFixed(2) + ' €</td></tr>';
+  }).join('');
+
+  document.getElementById('envois-body').innerHTML = db.envois.map(e => '<tr><td>' + e.date + '</td><td>' + e.dest + '</td><td>' + e.colis + '</td><td>' + e.pv.toFixed(2) + ' €</td><td>' + (e.colis * e.pv).toFixed(0) + ' €</td></tr>').join('');
+  document.getElementById('admin-users').innerHTML = db.users.map((u, i) => {
+    const actif = u.actif !== false;
+    return '<tr>'
+      + '<td><strong>' + esc(u.name) + '</strong></td>'
+      + '<td>' + esc(u.statutEmbauche || u.role) + '</td>'
+      + '<td>' + esc(u.butEmbauche || '—') + '</td>'
+      + '<td>' + (u.referent !== false ? 'Oui' : 'Non') + '</td>'
+      + '<td><code>' + esc(u.pin) + '</code></td>'
+      + '<td>' + (actif ? '<span class="dot dot-green"></span> Actif' : '<span class="dot dot-red"></span> Désactivé') + '</td>'
+      + '<td><div class="row-actions">'
+        + '<button class="btn btn-sm" onclick="editMember(' + i + ')">Modifier / PIN</button>'
+        + (u.role !== 'PDG' ? '<button class="btn btn-sm" onclick="reassignMemberClients(' + i + ')">Réaffecter clients</button>' : '')
+        + (u.role !== 'PDG' ? '<button class="btn btn-sm ' + (actif ? 'btn-danger' : 'btn-konjac') + '" onclick="toggleMemberActive(' + i + ')">' + (actif ? 'Désactiver' : 'Réactiver') + '</button>' : '')
+      + '</div></td>'
+      + '</tr>';
+  }).join('');
+
+  if (lead && document.getElementById('tab-dash').style.display !== 'none') drawProspectionCharts();
+  if (isPdg) drawEnvois();
+  if (lead && document.getElementById('tab-equipe').style.display !== 'none') drawEquipe();
+}
+</script>
+</body>
+</html>
