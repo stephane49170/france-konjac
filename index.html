@@ -208,9 +208,25 @@
 
       <section id="tab-stock" class="panel" style="display:none;">
         <div class="card">
-          <strong>Stock produits finis (8 références)</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <strong>Stock produits finis</strong>
+            <button class="btn btn-sm btn-konjac pdg-only" onclick="openProductModal()">+ Nouveau produit</button>
+          </div>
           <div class="table-wrap" style="margin-top:10px;">
-            <table><thead><tr><th>Référence</th><th>Gamme</th><th>Stock</th><th class="pdg-only">Revient HT</th><th class="pdg-only">Action</th></tr></thead><tbody id="stock-body"></tbody></table>
+            <table>
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Gamme</th>
+                  <th>Stock</th>
+                  <th class="pdg-only">Revient HT</th>
+                  <th class="pdg-only">Revente HT</th>
+                  <th class="pdg-only">Marge</th>
+                  <th class="pdg-only">Action</th>
+                </tr>
+              </thead>
+              <tbody id="stock-body"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -304,6 +320,39 @@
   </div>
 </div>
 
+<!-- Fiche Produit Individuelle (PDG / Nhung uniquement) -->
+<div id="product-modal" class="modal-backdrop">
+  <div class="modal" style="max-width:560px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="prod-modal-title" style="margin:0;color:var(--navy);">Fiche produit (PDG)</h3>
+      <button type="button" class="btn btn-sm" onclick="closeProductModal()">Fermer</button>
+    </div>
+    <form id="product-form">
+      <input type="hidden" id="p-idx" />
+      <div class="form-grid">
+        <div><label>Référence produit *</label><input id="p-nom" required placeholder="Ex: Nouilles Konjac" /></div>
+        <div>
+          <label>Gamme</label>
+          <select id="p-gamme">
+            <option value="Bio">Bio</option>
+            <option value="Normal">Normal</option>
+          </select>
+        </div>
+        <div><label>Stock (colis)</label><input id="p-stock" type="number" min="0" value="0" required /></div>
+        <div><label>Prix de revient HT (€)</label><input id="p-revient" type="number" step="0.01" min="0" value="0.00" oninput="updateProdMargin()" required /></div>
+        <div><label>Prix de revente HT (€)</label><input id="p-revente" type="number" step="0.01" min="0" value="0.00" oninput="updateProdMargin()" required /></div>
+      </div>
+      <div class="notes-box" style="margin-top:12px;">
+        <div id="p-margin-preview" style="font-size:13px;font-weight:700;color:var(--navy);">Marge HT : 0,00 € (0,0 %)</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button type="button" class="btn" onclick="closeProductModal()">Annuler</button>
+        <button type="submit" class="btn btn-konjac">Enregistrer le produit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Modal Motif rapide Désactiver / Indésirable -->
 <div id="status-modal" class="modal-backdrop">
   <div class="modal" style="max-width:480px;">
@@ -348,14 +397,14 @@ const DEF = {
     }
   ],
   produits: [
-    { nom: 'Spaghetti Konjac', gamme: 'Normal', stock: 420, revient: 14.2 },
-    { nom: 'Spaghetti Konjac', gamme: 'Bio', stock: 310, revient: 16.8 },
-    { nom: 'Riz Konjac', gamme: 'Normal', stock: 285, revient: 13.9 },
-    { nom: 'Riz Konjac', gamme: 'Bio', stock: 95, revient: 16.4 },
-    { nom: 'Perles Konjac', gamme: 'Normal', stock: 190, revient: 14.5 },
-    { nom: 'Perles Konjac', gamme: 'Bio', stock: 70, revient: 17.1 },
-    { nom: 'Tagliatelles Konjac', gamme: 'Normal', stock: 240, revient: 14.6 },
-    { nom: 'Tagliatelles Konjac', gamme: 'Bio', stock: 165, revient: 17.2 }
+    { nom: 'Spaghetti Konjac', gamme: 'Normal', stock: 420, revient: 14.2, revente: 24.5 },
+    { nom: 'Spaghetti Konjac', gamme: 'Bio', stock: 310, revient: 16.8, revente: 27.9 },
+    { nom: 'Riz Konjac', gamme: 'Normal', stock: 285, revient: 13.9, revente: 24.0 },
+    { nom: 'Riz Konjac', gamme: 'Bio', stock: 95, revient: 16.4, revente: 27.5 },
+    { nom: 'Perles Konjac', gamme: 'Normal', stock: 190, revient: 14.5, revente: 24.8 },
+    { nom: 'Perles Konjac', gamme: 'Bio', stock: 70, revient: 17.1, revente: 28.2 },
+    { nom: 'Tagliatelles Konjac', gamme: 'Normal', stock: 240, revient: 14.6, revente: 24.9 },
+    { nom: 'Tagliatelles Konjac', gamme: 'Bio', stock: 165, revient: 17.2, revente: 28.4 }
   ],
   envois: [
     { date: '2026-09-14', dest: 'Centrale Biocoop Ouest', colis: 140, pv: 24.5 },
@@ -386,7 +435,7 @@ function loginPin(pin) {
   document.getElementById('user-label').textContent = 'France Konjac — ' + u.name + ' (' + u.role + ')';
   document.querySelectorAll('.pdg-only').forEach(el => {
     if (el.tagName === 'TH' || el.tagName === 'TD') el.style.display = u.role === 'PDG' ? 'table-cell' : 'none';
-    else el.style.display = u.role === 'PDG' ? 'block' : 'none';
+    else el.style.display = u.role === 'PDG' ? (el.classList.contains('btn') ? 'inline-flex' : 'block') : 'none';
   });
   render();
 }
@@ -471,6 +520,44 @@ document.getElementById('client-form').addEventListener('submit', e => {
   if (existingIdx >= 0) db.magasins[existingIdx] = record;
   else db.magasins.unshift(record);
   save(); closeClientModal(); render();
+});
+
+function openProductModal(idx = -1) {
+  if (me?.role !== 'PDG') return;
+  const p = idx >= 0 ? db.produits[idx] : null;
+  document.getElementById('prod-modal-title').textContent = p ? 'Fiche produit — ' + p.nom : 'Nouveau produit (PDG)';
+  document.getElementById('p-idx').value = idx;
+  document.getElementById('p-nom').value = p ? p.nom : '';
+  document.getElementById('p-gamme').value = p ? p.gamme : 'Bio';
+  document.getElementById('p-stock').value = p ? p.stock : 0;
+  document.getElementById('p-revient').value = p ? (Number(p.revient) || 0).toFixed(2) : '0.00';
+  document.getElementById('p-revente').value = p ? (Number(p.revente ?? p.revient) || 0).toFixed(2) : '0.00';
+  updateProdMargin();
+  document.getElementById('product-modal').style.display = 'flex';
+}
+function closeProductModal() { document.getElementById('product-modal').style.display = 'none'; }
+function updateProdMargin() {
+  const rev = parseFloat(document.getElementById('p-revient').value) || 0;
+  const vente = parseFloat(document.getElementById('p-revente').value) || 0;
+  const marge = vente - rev;
+  const pct = vente > 0 ? (marge / vente) * 100 : 0;
+  document.getElementById('p-margin-preview').textContent =
+    'Marge HT : ' + marge.toFixed(2) + ' € (' + pct.toFixed(1) + ' %)';
+}
+document.getElementById('product-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (me?.role !== 'PDG') return;
+  const idx = parseInt(document.getElementById('p-idx').value, 10);
+  const item = {
+    nom: document.getElementById('p-nom').value.trim(),
+    gamme: document.getElementById('p-gamme').value,
+    stock: Math.max(0, parseInt(document.getElementById('p-stock').value, 10) || 0),
+    revient: Math.max(0, parseFloat(document.getElementById('p-revient').value) || 0),
+    revente: Math.max(0, parseFloat(document.getElementById('p-revente').value) || 0)
+  };
+  if (idx >= 0 && db.produits[idx]) db.produits[idx] = item;
+  else db.produits.push(item);
+  save(); closeProductModal(); render();
 });
 
 function openStatusModal(id, statut) {
@@ -664,7 +751,20 @@ function render() {
       + '</tr>';
   }).join('');
 
-  document.getElementById('stock-body').innerHTML = db.produits.map((p, i) => '<tr><td>' + p.nom + '</td><td>' + p.gamme + '</td><td>' + p.stock + '</td><td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '">' + p.revient.toFixed(2) + ' €</td><td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '"><button class="btn btn-sm" onclick="adj(' + i + ',-10)">-10</button> <button class="btn btn-sm btn-konjac" onclick="adj(' + i + ',20)">+20</button></td></tr>').join('');
+  document.getElementById('stock-body').innerHTML = db.produits.map((p, i) => {
+    const rev = Number(p.revient) || 0;
+    const vente = Number(p.revente ?? p.revient) || 0;
+    const marge = vente - rev;
+    return '<tr>'
+      + '<td>' + (isPdg ? '<button class="client-link" onclick="openProductModal(' + i + ')">' + esc(p.nom) + '</button>' : esc(p.nom)) + '</td>'
+      + '<td>' + esc(p.gamme) + '</td>'
+      + '<td>' + p.stock + '</td>'
+      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '">' + rev.toFixed(2) + ' €</td>'
+      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '">' + vente.toFixed(2) + ' €</td>'
+      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '">' + marge.toFixed(2) + ' €</td>'
+      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '"><div class="row-actions"><button class="btn btn-sm btn-primary" onclick="openProductModal(' + i + ')">Fiche produit</button><button class="btn btn-sm" onclick="adj(' + i + ',-10)">-10</button><button class="btn btn-sm btn-konjac" onclick="adj(' + i + ',20)">+20</button></div></td>'
+      + '</tr>';
+  }).join('');
   document.getElementById('envois-body').innerHTML = db.envois.map(e => '<tr><td>' + e.date + '</td><td>' + e.dest + '</td><td>' + e.colis + '</td><td>' + e.pv.toFixed(2) + ' €</td><td>' + (e.colis * e.pv).toFixed(0) + ' €</td></tr>').join('');
   document.getElementById('admin-users').innerHTML = db.users.map(u => '<div><strong>' + esc(u.name) + '</strong> (' + esc(u.role) + ')</div>').join('');
 
