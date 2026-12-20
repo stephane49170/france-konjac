@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>France Konjac — Logiciel Commercial &amp; Stock</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --navy:#081B38; --bordeaux:#8B151A; --konjac:#7DA663; --konjac-bright:#93C572; --bg:#F4F6F8; --card:#FFFFFF; --border:#DCE2EA; --text:#0F1C2E; --muted:#5C6B7F; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
+    #auth-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:radial-gradient(circle at top right,#16396E 0%,var(--navy) 60%); }
+    .auth-card { width:100%; max-width:450px; background:var(--card); border-radius:18px; padding:28px; border-top:6px solid var(--bordeaux); }
+    .pin-input { width:100%; padding:14px; font-size:22px; letter-spacing:0.35em; text-align:center; font-weight:700; border:2px solid var(--border); border-radius:12px; color:var(--navy); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:#fff; color:var(--navy); font-weight:600; cursor:pointer; }
+    .btn-primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+    .btn-konjac { background:var(--konjac); color:#fff; border-color:var(--konjac); }
+    .btn-sm { padding:6px 10px; font-size:12px; }
+    #app-shell { display:none; min-height:100vh; flex-direction:column; }
+    .topbar { background:var(--navy); color:#fff; border-bottom:3px solid var(--bordeaux); padding:12px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    .workspace { display:flex; flex:1; max-width:1400px; width:100%; margin:0 auto; }
+    .sidebar { width:230px; background:#fff; border-right:1px solid var(--border); padding:14px; display:flex; flex-direction:column; gap:6px; }
+    .nav-btn { width:100%; padding:10px 12px; border:none; border-radius:10px; background:none; text-align:left; font-weight:600; cursor:pointer; }
+    .nav-btn.active { background:var(--navy); color:#fff; }
+    .main { flex:1; padding:20px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:16px; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th,td { padding:10px; border-bottom:1px solid #EDF1F6; text-align:left; }
+    @media (max-width:850px) { .sidebar { display:none; } }
+  </style>
+</head>
+<body>
+<section id="auth-screen">
+  <div class="auth-card">
+    <h1 style="margin:0 0 6px;color:var(--navy);">France Konjac</h1>
+    <p style="margin:0 0 16px;color:var(--muted);font-size:13px;">Accès interne — Bécon-les-Granits</p>
+    <form id="auth-form">
+      <input id="pin-input" class="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" required />
+      <div id="auth-error" style="color:var(--bordeaux);font-size:12.5px;margin-top:8px;display:none;">Code incorrect.</div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:12px;">Se connecter</button>
+    </form>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm" onclick="loginPin('2026')">PDG (2026)</button>
+      <button type="button" class="btn btn-sm" onclick="loginPin('1234')">Hélène (1234)</button>
+      <button type="button" class="btn btn-sm" onclick="resetData()">Réinitialiser</button>
+    </div>
+  </div>
+</section>
+<div id="app-shell">
+  <header class="topbar">
+    <div><strong id="user-label">France Konjac</strong></div>
+    <button class="btn btn-sm" onclick="logout()">Verrouiller</button>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar">
+      <button class="nav-btn active" data-t="dash" onclick="showTab('dash')">Tableau de bord</button>
+      <button class="nav-btn" data-t="crm" onclick="showTab('crm')">Magasins &amp; CRM</button>
+      <button class="nav-btn" data-t="stock" onclick="showTab('stock')">Stock finis</button>
+      <button class="nav-btn pdg-only" data-t="envois" onclick="showTab('envois')">Envois &amp; Marges (PDG)</button>
+    </aside>
+    <main class="main">
+      <section id="tab-dash" class="panel">
+        <div class="grid" id="kpis"></div>
+        <div class="card"><strong>Croisement stock &amp; engagements</strong><div id="cross" style="margin-top:10px;"></div></div>
+      </section>
+      <section id="tab-crm" class="panel" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong>Magasins</strong>
+            <button class="btn btn-sm btn-konjac" onclick="addMagasin()">+ Magasin</button>
+          </div>
+          <table><thead><tr><th>Magasin</th><th>Ville</th><th>Réseau</th><th>Statut</th><th class="pdg-only">Tarif HT</th></tr></thead><tbody id="crm-body"></tbody></table>
+        </div>
+      </section>
+      <section id="tab-stock" class="panel" style="display:none;">
+        <div class="card">
+          <strong>Stock produits finis</strong>
+          <table><thead><tr><th>Référence</th><th>Gamme</th><th>Stock</th><th class="pdg-only">Revient HT</th><th class="pdg-only">Action</th></tr></thead><tbody id="stock-body"></tbody></table>
+        </div>
+      </section>
+      <section id="tab-envois" class="panel pdg-only" style="display:none;">
+        <div class="card">
+          <strong>Traçabilité des envois (PDG)</strong>
+          <table><thead><tr><th>Date</th><th>Destinataire</th><th>Colis</th><th>PV HT</th><th>CA HT</th></tr></thead><tbody id="envois-body"></tbody></table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+const KEY = 'fk_crm_gh_v1';
+const DEF = {
+  users:[
+    {name:'Nhung N’Guyen Déroche',role:'PDG',pin:'2026'},
+    {name:'Hélène MARIONNEAU',role:'COMMERCIAL',pin:'1234'},
+    {name:'Julien',role:'COMMERCIAL',pin:'1111'},
+    {name:'Claire',role:'COMMERCIAL',pin:'2222'}
+  ],
+  magasins:[
+    {nom:'Biocoop Angers Verneau',ville:'Angers (49)',reseau:'Biocoop',statut:'Actif',tarif:24.5},
+    {nom:'Biocoop Nantes Centre',ville:'Nantes (44)',reseau:'Biocoop',statut:'Adhère (Centrale)',tarif:24.0},
+    {nom:'Biodis Lyon Confluence',ville:'Lyon (69)',reseau:'Biodis',statut:'Échantillon',tarif:22.8}
+  ],
+  produits:[
+    {id:'p1',nom:'Spaghetti Konjac',gamme:'Bio',stock:310,revient:16.8},
+    {id:'p2',nom:'Riz Konjac',gamme:'Bio',stock:95,revient:16.4},
+    {id:'p3',nom:'Spaghetti Konjac',gamme:'Normal',stock:420,revient:14.2}
+  ],
+  envois:[
+    {date:'2026-12-08',dest:'Centrale Biocoop Ouest',colis:165,pv:24.5}
+  ]
+};
+let db = JSON.parse(localStorage.getItem(KEY) || 'null') || JSON.parse(JSON.stringify(DEF));
+let me = null;
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function resetData(){ localStorage.removeItem(KEY); db = JSON.parse(JSON.stringify(DEF)); alert('Réinitialisé (2026 / 1234).'); }
+function loginPin(pin){
+  const u = db.users.find(x => x.pin === String(pin).trim());
+  if(!u){ document.getElementById('auth-error').style.display='block'; return; }
+  me = u;
+  document.getElementById('auth-error').style.display='none';
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app-shell').style.display='flex';
+  document.getElementById('user-label').textContent = 'France Konjac — ' + u.name + ' (' + u.role + ')';
+  document.querySelectorAll('.pdg-only').forEach(el => el.style.display = u.role==='PDG' ? (el.tagName==='TH'||el.tagName==='TD'?'table-cell':'block') : 'none');
+  render();
+}
+function logout(){ me=null; document.getElementById('app-shell').style.display='none'; document.getElementById('auth-screen').style.display='flex'; }
+document.getElementById('auth-form').addEventListener('submit', e => { e.preventDefault(); loginPin(document.getElementById('pin-input').value); });
+function showTab(t){
+  document.querySelectorAll('.panel').forEach(p => p.style.display='none');
+  document.getElementById('tab-'+t).style.display='block';
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.t===t));
+}
+function addMagasin(){
+  const nom = prompt('Nom du magasin :'); if(!nom) return;
+  const ville = prompt('Ville :') || 'Angers (49)';
+  db.magasins.unshift({nom,ville,reseau:'Biocoop',statut:'Prospect',tarif:24.0});
+  save(); render();
+}
+function adj(i,d){ if(me?.role!=='PDG') return; db.produits[i].stock = Math.max(0, db.produits[i].stock+d); save(); render(); }
+function render(){
+  const totalStock = db.produits.reduce((s,p)=>s+p.stock,0);
+  const ca = db.envois.reduce((s,e)=>s+e.colis*e.pv,0);
+  document.getElementById('kpis').innerHTML =
+    '<div class="card"><div>Magasins</div><div style="font-size:24px;font-weight:800;">'+db.magasins.length+'</div></div>'
+    +'<div class="card"><div>Stock fini</div><div style="font-size:24px;font-weight:800;">'+totalStock+' colis</div></div>'
+    +(me?.role==='PDG'?'<div class="card"><div>CA expédié HT</div><div style="font-size:24px;font-weight:800;">'+ca.toFixed(0)+' €</div></div>':'');
+  document.getElementById('cross').innerHTML = db.produits.map(p=>'<div>'+p.nom+' ('+p.gamme+') : <strong>'+p.stock+' colis</strong></div>').join('');
+  document.getElementById('crm-body').innerHTML = db.magasins.map(m=>'<tr><td>'+m.nom+'</td><td>'+m.ville+'</td><td>'+m.reseau+'</td><td>'+m.statut+'</td><td class="pdg-only" style="display:'+(me?.role==='PDG'?'table-cell':'none')+'">'+m.tarif.toFixed(2)+' €</td></tr>').join('');
+  document.getElementById('stock-body').innerHTML = db.produits.map((p,i)=>'<tr><td>'+p.nom+'</td><td>'+p.gamme+'</td><td>'+p.stock+'</td><td class="pdg-only" style="display:'+(me?.role==='PDG'?'table-cell':'none')+'">'+p.revient.toFixed(2)+' €</td><td class="pdg-only" style="display:'+(me?.role==='PDG'?'table-cell':'none')+'"><button class="btn btn-sm" onclick="adj('+i+',-10)">-10</button> <button class="btn btn-sm btn-konjac" onclick="adj('+i+',20)">+20</button></td></tr>').join('');
+  document.getElementById('envois-body').innerHTML = db.envois.map(e=>'<tr><td>'+e.date+'</td><td>'+e.dest+'</td><td>'+e.colis+'</td><td>'+e.pv.toFixed(2)+' €</td><td>'+(e.colis*e.pv).toFixed(0)+' €</td></tr>').join('');
+}
+</script>
+</body>
+</html>
