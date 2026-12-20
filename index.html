@@ -88,16 +88,20 @@
     <aside class="sidebar">
       <button class="nav-btn active" data-t="dash" onclick="showTab('dash')">Tableau de bord</button>
       <button class="nav-btn" data-t="crm" onclick="showTab('crm')">Clients &amp; Fiches</button>
-      <button class="nav-btn" data-t="equipe" onclick="showTab('equipe')">Analyse Commerciale</button>
+      <button class="nav-btn lead-only" data-t="equipe" onclick="showTab('equipe')">Analyse Commerciale</button>
       <button class="nav-btn" data-t="stock" onclick="showTab('stock')">Stock produits finis</button>
       <button class="nav-btn pdg-only" data-t="envois" onclick="showTab('envois')">Traçabilité Envois (PDG)</button>
-      <button class="nav-btn" data-t="rapports" onclick="showTab('rapports')">Rapports (M / A)</button>
-      <button class="nav-btn pdg-only" data-t="admin" onclick="showTab('admin')">Équipe &amp; Tarifs</button>
+      <button class="nav-btn lead-only" data-t="rapports" onclick="showTab('rapports')">Rapports (M / A)</button>
+      <button class="nav-btn lead-only" data-t="admin" onclick="showTab('admin')">Équipe &amp; Accès</button>
     </aside>
 
     <main class="main">
       <section id="tab-dash" class="panel">
         <div class="grid" id="kpis"></div>
+        <div class="charts lead-only" id="prospection-charts">
+          <div class="card"><strong>Répartition prospection — Mois en cours</strong><div class="chart-box"><canvas id="c-prosp-month"></canvas></div></div>
+          <div class="card"><strong>Répartition prospection — Année en cours</strong><div class="chart-box"><canvas id="c-prosp-year"></canvas></div></div>
+        </div>
         <div class="card">
           <strong>Relances à prévoir (urgentes / aujourd'hui)</strong>
           <div id="due-list" style="margin-top:10px;font-size:13px;"></div>
@@ -129,11 +133,7 @@
           <div class="form-grid" style="margin-bottom:12px;">
             <div>
               <label>Commercial</label>
-              <select id="f-comm" onchange="render()">
-                <option value="">Tous</option>
-                <option value="Hélène MARIONNEAU">Hélène MARIONNEAU</option>
-                <option value="Nhung N’Guyen Déroche">Nhung N’Guyen Déroche (PDG)</option>
-              </select>
+              <select id="f-comm" onchange="render()"></select>
             </div>
             <div>
               <label>Point / Statut</label>
@@ -179,7 +179,7 @@
         </div>
       </section>
 
-      <section id="tab-equipe" class="panel" style="display:none;">
+      <section id="tab-equipe" class="panel lead-only" style="display:none;">
         <div class="card">
           <strong>Analyse commerciale &amp; continuité de portefeuille</strong>
           <div class="table-wrap" style="margin-top:10px;">
@@ -242,7 +242,7 @@
         </div>
       </section>
 
-      <section id="tab-rapports" class="panel" style="display:none;">
+      <section id="tab-rapports" class="panel lead-only" style="display:none;">
         <div class="charts">
           <div class="card"><strong>Adhésions vs appels</strong><div class="chart-box"><canvas id="c-evo"></canvas></div></div>
           <div class="card"><strong>Répartition par statut</strong><div class="chart-box"><canvas id="c-stat"></canvas></div></div>
@@ -251,10 +251,36 @@
         </div>
       </section>
 
-      <section id="tab-admin" class="panel pdg-only" style="display:none;">
+      <section id="tab-admin" class="panel lead-only" style="display:none;">
         <div class="card">
-          <strong>Équipe active (reprise simplifiée)</strong>
-          <div id="admin-users" style="margin-top:8px;"></div>
+          <strong>Ajouter / modifier un membre &amp; son code d'accès</strong>
+          <form id="member-form" style="margin-top:10px;">
+            <input type="hidden" id="mem-idx" />
+            <div class="form-grid">
+              <div><label>Nom / Prénom *</label><input id="mem-name" required placeholder="Ex: Camille Martin" /></div>
+              <div><label>Code d'accès (PIN) *</label><input id="mem-pin" type="text" inputmode="numeric" maxlength="8" required placeholder="Ex: 3401" /></div>
+              <div>
+                <label>Rôle</label>
+                <select id="mem-role">
+                  <option value="MEMBRE">Membre commercial (restreint)</option>
+                  <option value="COMMERCIAL">Commercial direction (Hélène)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-sm btn-konjac">Enregistrer le membre</button>
+              <button type="button" class="btn btn-sm" onclick="resetMemberForm()">Annuler</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <strong>Fiches membres &amp; codes d'accès (Nhung &amp; Hélène uniquement)</strong>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead><tr><th>Membre</th><th>Rôle</th><th>Code PIN</th><th>Actions</th></tr></thead>
+              <tbody id="admin-users"></tbody>
+            </table>
+          </div>
         </div>
       </section>
     </main>
@@ -277,10 +303,7 @@
         <div><label>Réseau</label><input id="m-reseau" placeholder="Biocoop, Biodis..." /></div>
         <div>
           <label>Commercial référent</label>
-          <select id="m-comm">
-            <option value="Hélène MARIONNEAU">Hélène MARIONNEAU</option>
-            <option value="Nhung N’Guyen Déroche">Nhung N’Guyen Déroche</option>
-          </select>
+          <select id="m-comm"></select>
         </div>
         <div>
           <label>Statut (point couleur)</label>
@@ -369,408 +392,8 @@
 </div>
 
 <script>
-const KEY = 'fk_crm_gh_v4';
+const KEY = 'fk_crm_gh_v5';
 const TODAY = new Date().toISOString().slice(0, 10);
 const DEF = {
   users: [
-    { name: 'Nhung N’Guyen Déroche', role: 'PDG', pin: '2026' },
-    { name: 'Hélène MARIONNEAU', role: 'COMMERCIAL', pin: '1405' }
-  ],
-  magasins: [
-    {
-      id: 'c1', nom: 'Biocoop Angers Verneau', contact: 'Sophie Laurent (Gérante)', ville: 'Angers (49)', reseau: 'Biocoop',
-      comm: 'Hélène MARIONNEAU', dateContact: '2026-12-12', dateRelancePrevue: '2026-12-22', dateRelanceFaite: '2026-12-14',
-      statut: 'Client actif', commentaire: 'Accord 30 colis Spaghetti & Riz Bio.', tarif: 24.5,
-      notes: [{ date: '2026-12-14', auteur: 'Hélène MARIONNEAU', texte: 'Relance faite : accord confirmé pour la prochaine tournée.' }]
-    },
-    {
-      id: 'c2', nom: 'Biocoop Nantes Centre', contact: 'Marc Moreau (Acheteur)', ville: 'Nantes (44)', reseau: 'Biocoop',
-      comm: 'Hélène MARIONNEAU', dateContact: '2026-12-10', dateRelancePrevue: '2026-12-18', dateRelanceFaite: '',
-      statut: 'En attente de décision', commentaire: 'Attente validation centrale régionale.', tarif: 24.0,
-      notes: [{ date: '2026-12-10', auteur: 'Hélène MARIONNEAU', texte: 'Devis envoyé, décision attendue après réunion acheteurs.' }]
-    },
-    {
-      id: 'c3', nom: 'Biodis Lyon Confluence', contact: 'Claire Bernard', ville: 'Lyon (69)', reseau: 'Biodis',
-      comm: 'Hélène MARIONNEAU', dateContact: '2026-12-05', dateRelancePrevue: '', dateRelanceFaite: '2026-12-11',
-      statut: 'Refus', commentaire: 'Refus de travailler ensemble sur la gamme actuelle.', tarif: 22.8,
-      notes: [{ date: '2026-12-11', auteur: 'Hélène MARIONNEAU', texte: 'Refus confirmé par téléphone : ne pas relancer avant révision tarifaire.' }]
-    }
-  ],
-  produits: [
-    { nom: 'Spaghetti Konjac', gamme: 'Normal', stock: 420, revient: 14.2, revente: 24.5 },
-    { nom: 'Spaghetti Konjac', gamme: 'Bio', stock: 310, revient: 16.8, revente: 27.9 },
-    { nom: 'Riz Konjac', gamme: 'Normal', stock: 285, revient: 13.9, revente: 24.0 },
-    { nom: 'Riz Konjac', gamme: 'Bio', stock: 95, revient: 16.4, revente: 27.5 },
-    { nom: 'Perles Konjac', gamme: 'Normal', stock: 190, revient: 14.5, revente: 24.8 },
-    { nom: 'Perles Konjac', gamme: 'Bio', stock: 70, revient: 17.1, revente: 28.2 },
-    { nom: 'Tagliatelles Konjac', gamme: 'Normal', stock: 240, revient: 14.6, revente: 24.9 },
-    { nom: 'Tagliatelles Konjac', gamme: 'Bio', stock: 165, revient: 17.2, revente: 28.4 }
-  ],
-  envois: [
-    { date: '2026-09-14', dest: 'Centrale Biocoop Ouest', colis: 140, pv: 24.5 },
-    { date: '2026-10-20', dest: 'Centrale Biocoop Ouest', colis: 190, pv: 24.0 },
-    { date: '2026-11-12', dest: 'Plateforme Biodis Sud', colis: 110, pv: 22.8 }
-  ]
-};
-
-let db = JSON.parse(localStorage.getItem(KEY) || 'null') || JSON.parse(JSON.stringify(DEF));
-let me = null;
-let charts = {};
-
-function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
-function resetData() {
-  localStorage.removeItem(KEY);
-  db = JSON.parse(JSON.stringify(DEF));
-  alert('Données réinitialisées (comptes actifs : PDG et Hélène).');
-}
-function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-
-function loginPin(pin) {
-  const u = db.users.find(x => x.pin === String(pin).trim());
-  if (!u) { document.getElementById('auth-error').style.display = 'block'; return; }
-  me = u;
-  document.getElementById('auth-error').style.display = 'none';
-  document.getElementById('auth-screen').style.display = 'none';
-  document.getElementById('app-shell').style.display = 'flex';
-  document.getElementById('user-label').textContent = 'France Konjac — ' + u.name + ' (' + u.role + ')';
-  document.querySelectorAll('.pdg-only').forEach(el => {
-    if (el.tagName === 'TH' || el.tagName === 'TD') el.style.display = u.role === 'PDG' ? 'table-cell' : 'none';
-    else el.style.display = u.role === 'PDG' ? (el.classList.contains('btn') ? 'inline-flex' : 'block') : 'none';
-  });
-  render();
-}
-function logout() { me = null; document.getElementById('pin-input').value = ''; document.getElementById('app-shell').style.display = 'none'; document.getElementById('auth-screen').style.display = 'flex'; }
-document.getElementById('auth-form').addEventListener('submit', e => { e.preventDefault(); loginPin(document.getElementById('pin-input').value); });
-
-function showTab(t) {
-  document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
-  document.getElementById('tab-' + t).style.display = 'block';
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
-  if (t === 'rapports') drawRapports();
-  if (t === 'envois' && me?.role === 'PDG') drawEnvois();
-  if (t === 'equipe') drawEquipe();
-}
-
-function dotClass(statut) {
-  if (statut === 'Client actif' || statut === 'Accord de commande') return 'dot-green';
-  if (statut === 'En attente de décision' || statut === 'En attente de commande') return 'dot-orange';
-  if (statut === 'Refus' || statut === 'Refus de commande') return 'dot-red';
-  if (statut === 'Indésirable') return 'dot-black';
-  return 'dot-grey';
-}
-
-function normalizeStatut(statut) {
-  if (statut === 'Accord de commande' || statut === 'Actif') return 'Client actif';
-  if (statut === 'En attente de commande') return 'En attente de décision';
-  if (statut === 'Refus de commande') return 'Refus';
-  return statut || 'En attente de décision';
-}
-
-function openClientModal(id = '') {
-  const m = db.magasins.find(x => x.id === id);
-  const st = normalizeStatut(m?.statut);
-  document.getElementById('modal-title').textContent = m ? 'Fiche client — ' + m.nom : 'Nouvelle fiche client';
-  document.getElementById('m-id').value = m ? m.id : '';
-  document.getElementById('m-nom').value = m ? m.nom : '';
-  document.getElementById('m-contact').value = m ? m.contact : '';
-  document.getElementById('m-ville').value = m ? m.ville : '';
-  document.getElementById('m-reseau').value = m ? m.reseau : 'Biocoop';
-  document.getElementById('m-comm').value = m ? (m.comm === 'Julien' || m.comm === 'Claire' ? 'Hélène MARIONNEAU' : m.comm) : (me?.role === 'COMMERCIAL' ? me.name : 'Hélène MARIONNEAU');
-  document.getElementById('m-statut').value = st;
-  document.getElementById('m-date-contact').value = m ? m.dateContact : TODAY;
-  document.getElementById('m-date-relance-prevue').value = m ? m.dateRelancePrevue : '';
-  document.getElementById('m-date-relance-faite').value = m ? m.dateRelanceFaite : '';
-  document.getElementById('m-tarif').value = m ? m.tarif : 24.0;
-  document.getElementById('m-commentaire').value = m ? m.commentaire : '';
-  document.getElementById('m-new-note').value = '';
-
-  const notes = Array.isArray(m?.notes) ? m.notes : [];
-  document.getElementById('m-notes-list').innerHTML = notes.length
-    ? notes.slice().reverse().map(n => '<div class="note-item"><div class="note-meta"><strong>' + esc(n.auteur) + '</strong> — ' + esc(n.date) + '</div><div>' + esc(n.texte) + '</div></div>').join('')
-    : '<div style="font-size:12.5px;color:var(--muted);">Aucun écrit enregistré pour l’instant.</div>';
-
-  document.getElementById('client-modal').style.display = 'flex';
-}
-function closeClientModal() { document.getElementById('client-modal').style.display = 'none'; }
-
-document.getElementById('client-form').addEventListener('submit', e => {
-  e.preventDefault();
-  const id = document.getElementById('m-id').value || ('c_' + Date.now());
-  const existingIdx = db.magasins.findIndex(x => x.id === id);
-  const notes = existingIdx >= 0 && Array.isArray(db.magasins[existingIdx].notes) ? db.magasins[existingIdx].notes.slice() : [];
-  const newNoteText = document.getElementById('m-new-note').value.trim();
-  if (newNoteText) {
-    notes.push({ date: TODAY, auteur: me?.name || 'Équipe', texte: newNoteText });
-  }
-  const record = {
-    id,
-    nom: document.getElementById('m-nom').value.trim(),
-    contact: document.getElementById('m-contact').value.trim(),
-    ville: document.getElementById('m-ville').value.trim(),
-    reseau: document.getElementById('m-reseau').value.trim() || 'Autre',
-    comm: document.getElementById('m-comm').value,
-    statut: document.getElementById('m-statut').value,
-    dateContact: document.getElementById('m-date-contact').value,
-    dateRelancePrevue: document.getElementById('m-date-relance-prevue').value,
-    dateRelanceFaite: document.getElementById('m-date-relance-faite').value,
-    tarif: parseFloat(document.getElementById('m-tarif').value) || 24.0,
-    commentaire: document.getElementById('m-commentaire').value.trim(),
-    notes
-  };
-  if (existingIdx >= 0) db.magasins[existingIdx] = record;
-  else db.magasins.unshift(record);
-  save(); closeClientModal(); render();
-});
-
-function openProductModal(idx = -1) {
-  if (me?.role !== 'PDG') return;
-  const p = idx >= 0 ? db.produits[idx] : null;
-  document.getElementById('prod-modal-title').textContent = p ? 'Fiche produit — ' + p.nom : 'Nouveau produit (PDG)';
-  document.getElementById('p-idx').value = idx;
-  document.getElementById('p-nom').value = p ? p.nom : '';
-  document.getElementById('p-gamme').value = p ? p.gamme : 'Bio';
-  document.getElementById('p-stock').value = p ? p.stock : 0;
-  document.getElementById('p-revient').value = p ? (Number(p.revient) || 0).toFixed(2) : '0.00';
-  document.getElementById('p-revente').value = p ? (Number(p.revente ?? p.revient) || 0).toFixed(2) : '0.00';
-  updateProdMargin();
-  document.getElementById('product-modal').style.display = 'flex';
-}
-function closeProductModal() { document.getElementById('product-modal').style.display = 'none'; }
-function updateProdMargin() {
-  const rev = parseFloat(document.getElementById('p-revient').value) || 0;
-  const vente = parseFloat(document.getElementById('p-revente').value) || 0;
-  const marge = vente - rev;
-  const pct = vente > 0 ? (marge / vente) * 100 : 0;
-  document.getElementById('p-margin-preview').textContent =
-    'Marge HT : ' + marge.toFixed(2) + ' € (' + pct.toFixed(1) + ' %)';
-}
-document.getElementById('product-form').addEventListener('submit', e => {
-  e.preventDefault();
-  if (me?.role !== 'PDG') return;
-  const idx = parseInt(document.getElementById('p-idx').value, 10);
-  const item = {
-    nom: document.getElementById('p-nom').value.trim(),
-    gamme: document.getElementById('p-gamme').value,
-    stock: Math.max(0, parseInt(document.getElementById('p-stock').value, 10) || 0),
-    revient: Math.max(0, parseFloat(document.getElementById('p-revient').value) || 0),
-    revente: Math.max(0, parseFloat(document.getElementById('p-revente').value) || 0)
-  };
-  if (idx >= 0 && db.produits[idx]) db.produits[idx] = item;
-  else db.produits.push(item);
-  save(); closeProductModal(); render();
-});
-
-function openStatusModal(id, statut) {
-  const m = db.magasins.find(x => x.id === id); if (!m) return;
-  document.getElementById('s-id').value = id;
-  document.getElementById('s-statut').value = statut;
-  document.getElementById('status-modal-title').textContent = 'Passer "' + m.nom + '" en ' + statut;
-  document.getElementById('s-commentaire').value = m.commentaire || '';
-  document.getElementById('status-modal').style.display = 'flex';
-}
-function closeStatusModal() { document.getElementById('status-modal').style.display = 'none'; }
-function confirmStatusChange() {
-  const id = document.getElementById('s-id').value;
-  const statut = document.getElementById('s-statut').value;
-  const commentaire = document.getElementById('s-commentaire').value.trim();
-  if (!commentaire) { alert('Merci de saisir un commentaire pour la reprise par l’équipe.'); return; }
-  const m = db.magasins.find(x => x.id === id); if (!m) return;
-  m.statut = statut;
-  m.commentaire = commentaire;
-  m.notes = Array.isArray(m.notes) ? m.notes : [];
-  m.notes.push({ date: TODAY, auteur: me?.name || 'Équipe', texte: 'Statut → ' + statut + ' : ' + commentaire });
-  save(); closeStatusModal(); render();
-}
-
-function markRelanceFaite(id) {
-  const m = db.magasins.find(x => x.id === id); if (!m) return;
-  m.dateRelanceFaite = TODAY;
-  m.dateRelancePrevue = '';
-  m.notes = Array.isArray(m.notes) ? m.notes : [];
-  m.notes.push({ date: TODAY, auteur: me?.name || 'Équipe', texte: 'Relance effectuée.' });
-  save(); render();
-}
-
-function adj(i, d) { if (me?.role !== 'PDG') return; db.produits[i].stock = Math.max(0, db.produits[i].stock + d); save(); render(); }
-
-function exportCSV() {
-  const headers = ['Agence','Contact','Ville','Reseau','Commercial','DateContact','DateRelancePrevue','DateRelanceFaite','Statut','Commentaire','TarifHT'];
-  const rows = db.magasins.map(m => [m.nom,m.contact,m.ville,m.reseau,m.comm,m.dateContact,m.dateRelancePrevue,m.dateRelanceFaite,normalizeStatut(m.statut),m.commentaire,m.tarif]
-    .map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'));
-  const blob = new Blob([headers.join(';') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'france-konjac-crm.csv';
-  a.click();
-}
-
-function importCSV(ev) {
-  const file = ev.target.files?.[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const lines = reader.result.split(/\r?\n/).filter(Boolean);
-    const sep = lines[0]?.includes(';') ? ';' : ',';
-    const imported = [];
-    for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
-      if (!cols[0]) continue;
-      imported.push({
-        id: 'imp_' + Date.now() + '_' + i,
-        nom: cols[0], contact: cols[1] || '', ville: cols[2] || '', reseau: cols[3] || 'Autre',
-        comm: 'Hélène MARIONNEAU', dateContact: cols[5] || TODAY,
-        dateRelancePrevue: cols[6] || '', dateRelanceFaite: cols[7] || '',
-        statut: normalizeStatut(cols[8]), commentaire: cols[9] || '',
-        tarif: parseFloat(cols[10]) || 24.0, notes: []
-      });
-    }
-    if (imported.length) { db.magasins = imported.concat(db.magasins); save(); render(); alert(imported.length + ' fiches importées.'); }
-  };
-  reader.readAsText(file);
-  ev.target.value = '';
-}
-
-function getFilteredClients() {
-  const comm = document.getElementById('f-comm')?.value || '';
-  const statut = document.getElementById('f-statut')?.value || '';
-  const rel = document.getElementById('f-relance')?.value || '';
-  const q = (document.getElementById('f-search')?.value || '').toLowerCase().trim();
-  return db.magasins.filter(m => {
-    const st = normalizeStatut(m.statut);
-    if (comm && m.comm !== comm) return false;
-    if (statut && st !== statut) return false;
-    if (rel === 'due' && (!m.dateRelancePrevue || m.dateRelancePrevue > TODAY)) return false;
-    if (rel === 'done' && !m.dateRelanceFaite) return false;
-    if (q) {
-      const notesTxt = (m.notes || []).map(n => n.texte).join(' ');
-      const hay = [m.nom, m.contact, m.ville, m.reseau, m.comm, m.commentaire, notesTxt].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-}
-
-function mkChart(id, cfg) {
-  const el = document.getElementById(id); if (!el || typeof Chart === 'undefined') return;
-  if (charts[id]) charts[id].destroy();
-  charts[id] = new Chart(el, cfg);
-}
-
-function drawEquipe() {
-  const comms = ['Hélène MARIONNEAU', 'Nhung N’Guyen Déroche'];
-  mkChart('c-comm-orders', {
-    type: 'bar',
-    data: { labels: comms, datasets: [
-      { label: 'Actifs (vert)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'Client actif').length), backgroundColor: '#16A34A' },
-      { label: 'En attente (orange)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'En attente de décision').length), backgroundColor: '#EA580C' },
-      { label: 'Refus (rouge)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'Refus').length), backgroundColor: '#DC2626' }
-    ]},
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-  mkChart('c-comm-relances', {
-    type: 'bar',
-    data: { labels: comms, datasets: [
-      { label: 'Relances prévues', data: comms.map(c => db.magasins.filter(m => m.comm === c && m.dateRelancePrevue).length), backgroundColor: '#081B38' },
-      { label: 'Relances faites', data: comms.map(c => db.magasins.filter(m => m.comm === c && m.dateRelanceFaite).length), backgroundColor: '#7DA663' }
-    ]},
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function drawEnvois() {
-  mkChart('c-envois-line', { type: 'line', data: { labels: ['Juil','Août','Sept','Oct','Nov','Déc'], datasets: [{ label: 'Colis expédiés', data: [210,265,305,390,440,520], borderColor: '#081B38', backgroundColor: 'rgba(125,166,99,0.2)', fill: true }] }, options: { responsive: true, maintainAspectRatio: false } });
-  const map = {}; db.envois.forEach(e => map[e.dest] = (map[e.dest] || 0) + e.colis);
-  mkChart('c-envois-pie', { type: 'pie', data: { labels: Object.keys(map), datasets: [{ data: Object.values(map), backgroundColor: ['#081B38','#8B151A','#7DA663'] }] }, options: { responsive: true, maintainAspectRatio: false } });
-}
-
-function drawRapports() {
-  mkChart('c-evo', { type: 'line', data: { labels: ['Juil','Août','Sept','Oct','Nov','Déc'], datasets: [{ label: 'Adhésions', data: [4,7,12,19,28,36], borderColor: '#7DA663' }, { label: 'Appels', data: [22,34,48,62,79,94], borderColor: '#081B38' }] }, options: { responsive: true, maintainAspectRatio: false } });
-  const st = {}; db.magasins.forEach(m => { const k = normalizeStatut(m.statut); st[k] = (st[k] || 0) + 1; });
-  mkChart('c-stat', { type: 'pie', data: { labels: Object.keys(st), datasets: [{ data: Object.values(st), backgroundColor: ['#16A34A','#EA580C','#DC2626','#64748B','#111827'] }] }, options: { responsive: true, maintainAspectRatio: false } });
-  const rs = {}; db.magasins.forEach(m => rs[m.reseau] = (rs[m.reseau] || 0) + 1);
-  mkChart('c-res', { type: 'pie', data: { labels: Object.keys(rs), datasets: [{ data: Object.values(rs), backgroundColor: ['#081B38','#7DA663','#8B151A'] }] }, options: { responsive: true, maintainAspectRatio: false } });
-  mkChart('c-stock', { type: 'bar', data: { labels: db.produits.map(p => p.nom.split(' ')[0] + ' ' + p.gamme[0]), datasets: [{ label: 'Stock', data: db.produits.map(p => p.stock), backgroundColor: '#081B38' }] }, options: { responsive: true, maintainAspectRatio: false } });
-}
-
-function render() {
-  const isPdg = me?.role === 'PDG';
-  const totalStock = db.produits.reduce((s, p) => s + p.stock, 0);
-  const ca = db.envois.reduce((s, e) => s + e.colis * e.pv, 0);
-  const actifs = db.magasins.filter(m => normalizeStatut(m.statut) === 'Client actif').length;
-  const attentes = db.magasins.filter(m => normalizeStatut(m.statut) === 'En attente de décision').length;
-  const refus = db.magasins.filter(m => normalizeStatut(m.statut) === 'Refus').length;
-  const relancesDues = db.magasins.filter(m => m.dateRelancePrevue && m.dateRelancePrevue <= TODAY);
-
-  document.getElementById('kpis').innerHTML =
-    '<div class="card"><div>Clients</div><div style="font-size:24px;font-weight:800;">' + db.magasins.length + '</div></div>'
-    + '<div class="card"><div><span class="dot dot-green"></span> Actifs</div><div style="font-size:24px;font-weight:800;color:#16A34A;">' + actifs + '</div></div>'
-    + '<div class="card"><div><span class="dot dot-orange"></span> En attente</div><div style="font-size:24px;font-weight:800;color:#EA580C;">' + attentes + '</div></div>'
-    + '<div class="card"><div><span class="dot dot-red"></span> Refus</div><div style="font-size:24px;font-weight:800;color:#DC2626;">' + refus + '</div></div>'
-    + '<div class="card"><div>Relances à faire</div><div style="font-size:24px;font-weight:800;color:#8B151A;">' + relancesDues.length + '</div></div>'
-    + '<div class="card"><div>Stock fini</div><div style="font-size:24px;font-weight:800;">' + totalStock + ' colis</div></div>'
-    + (isPdg ? '<div class="card"><div>CA expédié HT</div><div style="font-size:24px;font-weight:800;">' + ca.toFixed(0) + ' €</div></div>' : '');
-
-  document.getElementById('due-list').innerHTML = relancesDues.length
-    ? relancesDues.map(m => '<div style="padding:4px 0;"><span class="dot ' + dotClass(m.statut) + '"></span> <button class="client-link" onclick="openClientModal(\'' + m.id + '\')">' + esc(m.nom) + '</button> — prévue le <span class="due">' + esc(m.dateRelancePrevue) + '</span> — ' + esc(m.commentaire) + '</div>').join('')
-    : 'Aucune relance en retard ou prévue aujourd’hui.';
-
-  document.getElementById('cross').innerHTML = db.produits.map(p => '<div>' + p.nom + ' (' + p.gamme + ') : <strong>' + p.stock + ' colis</strong></div>').join('');
-
-  const filtered = getFilteredClients();
-  document.getElementById('crm-body').innerHTML = filtered.map(m => {
-    const st = normalizeStatut(m.statut);
-    const isDue = m.dateRelancePrevue && m.dateRelancePrevue <= TODAY;
-    const lastNote = Array.isArray(m.notes) && m.notes.length ? m.notes[m.notes.length - 1] : null;
-    return '<tr>'
-      + '<td><span class="status-cell"><span class="dot ' + dotClass(st) + '"></span>' + esc(st) + '</span></td>'
-      + '<td><button class="client-link" onclick="openClientModal(\'' + m.id + '\')">' + esc(m.nom) + '</button><br><span style="color:var(--muted);">' + esc(m.contact || '—') + ' · ' + esc(m.ville) + '</span></td>'
-      + '<td>' + esc(m.comm) + '</td>'
-      + '<td>Contact : ' + esc(m.dateContact || '—') + '<br>Relance prévue : <span class="' + (isDue ? 'due' : '') + '">' + esc(m.dateRelancePrevue || '—') + '</span><br>Relance faite : ' + esc(m.dateRelanceFaite || '—') + '</td>'
-      + '<td style="max-width:250px;">' + esc(m.commentaire || '—') + (lastNote ? '<br><span style="font-size:11px;color:var(--muted);">Dernier écrit (' + esc(lastNote.auteur) + ', ' + esc(lastNote.date) + ') : ' + esc(lastNote.texte) + '</span>' : '') + '</td>'
-      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '">' + (Number(m.tarif) || 0).toFixed(2) + ' €</td>'
-      + '<td><div class="row-actions">'
-        + '<button class="btn btn-sm btn-primary" onclick="openClientModal(\'' + m.id + '\')">Ouvrir fiche</button>'
-        + (m.dateRelancePrevue ? '<button class="btn btn-sm btn-konjac" onclick="markRelanceFaite(\'' + m.id + '\')">Relance faite</button>' : '')
-        + '<button class="btn btn-sm btn-warn" onclick="openStatusModal(\'' + m.id + '\',\'Désactivé\')">Désactiver</button>'
-        + '<button class="btn btn-sm btn-danger" onclick="openStatusModal(\'' + m.id + '\',\'Indésirable\')">Indésirable</button>'
-      + '</div></td>'
-      + '</tr>';
-  }).join('') || '<tr><td colspan="7">Aucune fiche ne correspond aux filtres.</td></tr>';
-
-  const comms = ['Hélène MARIONNEAU', 'Nhung N’Guyen Déroche'];
-  document.getElementById('comm-body').innerHTML = comms.map(c => {
-    const list = db.magasins.filter(m => m.comm === c);
-    return '<tr>'
-      + '<td><strong>' + esc(c) + '</strong></td>'
-      + '<td>' + list.length + '</td>'
-      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Client actif').length + '</td>'
-      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'En attente de décision').length + '</td>'
-      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Refus').length + '</td>'
-      + '<td>' + list.filter(m => m.dateRelancePrevue).length + '</td>'
-      + '<td>' + list.filter(m => m.dateRelanceFaite).length + '</td>'
-      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Désactivé' || normalizeStatut(m.statut) === 'Indésirable').length + '</td>'
-      + '</tr>';
-  }).join('');
-
-  document.getElementById('stock-body').innerHTML = db.produits.map((p, i) => {
-    const rev = Number(p.revient) || 0;
-    const vente = Number(p.revente ?? p.revient) || 0;
-    const marge = vente - rev;
-    return '<tr>'
-      + '<td>' + (isPdg ? '<button class="client-link" onclick="openProductModal(' + i + ')">' + esc(p.nom) + '</button>' : esc(p.nom)) + '</td>'
-      + '<td>' + esc(p.gamme) + '</td>'
-      + '<td>' + p.stock + '</td>'
-      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '">' + rev.toFixed(2) + ' €</td>'
-      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '">' + vente.toFixed(2) + ' €</td>'
-      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '">' + marge.toFixed(2) + ' €</td>'
-      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '"><div class="row-actions"><button class="btn btn-sm btn-primary" onclick="openProductModal(' + i + ')">Fiche produit</button><button class="btn btn-sm" onclick="adj(' + i + ',-10)">-10</button><button class="btn btn-sm btn-konjac" onclick="adj(' + i + ',20)">+20</button></div></td>'
-      + '</tr>';
-  }).join('');
-  document.getElementById('envois-body').innerHTML = db.envois.map(e => '<tr><td>' + e.date + '</td><td>' + e.dest + '</td><td>' + e.colis + '</td><td>' + e.pv.toFixed(2) + ' €</td><td>' + (e.colis * e.pv).toFixed(0) + ' €</td></tr>').join('');
-  document.getElementById('admin-users').innerHTML = db.users.map(u => '<div><strong>' + esc(u.name) + '</strong> (' + esc(u.role) + ')</div>').join('');
-
-  if (isPdg) drawEnvois();
-  if (document.getElementById('tab-equipe').style.display !== 'none') drawEquipe();
-}
-</script>
-</body>
-</html>
+    { name: 'Nhung N’Guyen Déroche', role: 'PDG', pin: '
