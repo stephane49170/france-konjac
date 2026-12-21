@@ -1,1 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>France Konjac — Logiciel Commercial &amp; Stock</title>
+<meta name="theme-color" content="#081B38"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--navy:#081B38;--bordeaux:#8B151A;--konjac:#7DA663;--dot-green:#16A34A;--dot-orange:#EA580C;--dot-red:#DC2626;--bg:#F4F6F8;--card:#FFF;--border:#DCE2EA;--text:#0F1C2E;--muted:#5C6B7F}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at top right,#16396E 0%,var(--navy) 60%)}
+.auth-card{width:100%;max-width:420px;background:var(--card);border-radius:18px;padding:30px;border-top:6px solid var(--bordeaux)}
+.pin-input{width:100%;padding:14px;font-size:24px;letter-spacing:.4em;text-align:center;font-weight:700;border:2px solid var(--border);border-radius:12px;color:var(--navy)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 13px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--navy);font-weight:600;cursor:pointer;font-size:13px}
+.btn-primary{background:var(--navy);color:#fff;border-color:var(--navy)}.btn-konjac{background:var(--konjac);color:#fff;border-color:var(--konjac)}
+.btn-danger{background:var(--bordeaux);color:#fff;border-color:var(--bordeaux)}.btn-warn{background:var(--dot-orange);color:#fff;border-color:var(--dot-orange)}.btn-sm{padding:5px 9px;font-size:12px}
+#app-shell{display:none;min-height:100vh;flex-direction:column}
+.topbar{background:var(--navy);color:#fff;border-bottom:3px solid var(--bordeaux);padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.workspace{display:flex;flex:1;max-width:1520px;width:100%;margin:0 auto}
+.sidebar{width:235px;background:#fff;border-right:1px solid var(--border);padding:14px;display:flex;flex-direction:column;gap:6px}
+.nav-btn{width:100%;padding:10px 12px;border:none;border-radius:10px;background:none;text-align:left;font-weight:600;cursor:pointer;color:var(--text)}.nav-btn.active{background:var(--navy);color:#fff}
+.main{flex:1;padding:20px;min-width:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px}.chart-box{position:relative;height:270px}
+.card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:9px 8px;border-bottom:1px solid #EDF1F6;text-align:left;vertical-align:top}
+.status-cell{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot-green{background:var(--dot-green)}.dot-orange{background:var(--dot-orange)}.dot-red{background:var(--dot-red)}.dot-grey{background:#64748B}.dot-black{background:#111827}
+.due{color:var(--bordeaux);font-weight:700}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:9px;font-size:13px;font-family:inherit;background:#fff;color:var(--text)}
+input[type="checkbox"]{width:auto}.check-row{display:flex;align-items:center;gap:8px;padding-top:22px;font-size:13px;font-weight:600;color:var(--navy)}
+textarea{min-height:64px;resize:vertical}.modal-backdrop{position:fixed;inset:0;background:rgba(8,27,56,.58);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{width:100%;max-width:820px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:16px;padding:22px;border-top:5px solid var(--navy)}
+.notes-box{background:#F8FAFC;border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:14px}
+.note-item{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-bottom:8px}.note-meta{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.row-actions{display:flex;flex-wrap:wrap;gap:4px}.client-link{background:none;border:none;padding:0;color:var(--navy);font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:850px){.sidebar{display:none}}
+</style>
+</head>
+<body>
+<section id="auth-screen"><div class="auth-card">
+  <h1 style="margin:0 0 6px;color:var(--navy)">France Konjac</h1>
+  <p style="margin:0 0 18px;color:var(--muted);font-size:13px">Accès interne — Bécon-les-Granits</p>
+  <form id="auth-form">
+    <label for="pin-input">Code d'accès</label>
+    <input id="pin-input" class="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" required/>
+    <div id="auth-error" style="color:var(--bordeaux);font-size:12.5px;margin-top:8px;display:none">Code d'accès invalide ou compte désactivé.</div>
+    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:14px">Se connecter</button>
+  </form>
+  <div style="margin-top:14px;text-align:right"><button type="button" class="btn btn-sm" onclick="resetData()">Réinitialiser les données</button></div>
+</div></section>
 
+<div id="app-shell">
+  <header class="topbar">
+    <div><strong id="user-label">France Konjac</strong></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-konjac" onclick="openClientModal()">+ Nouveau client</button>
+      <button class="btn btn-sm" onclick="logout()">Verrouiller</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar">
+      <button class="nav-btn active" data-t="dash" onclick="showTab('dash')">Tableau de bord</button>
+      <button class="nav-btn" data-t="crm" onclick="showTab('crm')">Clients &amp; Fiches</button>
+      <button class="nav-btn lead-only" data-t="equipe" onclick="showTab('equipe')">Analyse Commerciale</button>
+      <button class="nav-btn" data-t="stock" onclick="showTab('stock')">Stock produits finis</button>
+      <button class="nav-btn pdg-only" data-t="envois" onclick="showTab('envois')">Traçabilité Envois (PDG)</button>
+      <button class="nav-btn lead-only" data-t="rapports" onclick="showTab('rapports')">Rapports (M / A)</button>
+      <button class="nav-btn lead-only" data-t="admin" onclick="showTab('admin')">Équipe &amp; Tarifs</button>
+    </aside>
+    <main class="main">
+      <section id="tab-dash" class="panel">
+        <div class="grid" id="kpis"></div>
+        <div class="charts lead-only" id="prospection-charts">
+          <div class="card"><strong>Répartition prospections — Mois en cours</strong><div class="chart-box"><canvas id="c-prosp-month"></canvas></div></div>
+          <div class="card"><strong>Répartition prospections — Cumul année</strong><div class="chart-box"><canvas id="c-prosp-year"></canvas></div></div>
+        </div>
+        <div class="card"><strong>Relances à prévoir (urgentes / aujourd'hui)</strong><div id="due-list" style="margin-top:10px;font-size:13px"></div></div>
+        <div class="card"><strong>Croisement stock fini vs engagements</strong><div id="cross" style="margin-top:10px"></div></div>
+      </section>
+      <section id="tab-crm" class="panel" style="display:none"><div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+          <div><strong>Agences, contacts, relances &amp; journal de reprise</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px"><span class="dot dot-green"></span> Actif <span class="dot dot-orange"></span> En attente <span class="dot dot-red"></span> Refus <span class="dot dot-grey"></span> Désactivé <span class="dot dot-black"></span> Indésirable</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-konjac" onclick="openClientModal()">+ Nouveau client</button>
+            <button class="btn btn-sm" onclick="exportCSV()">Export CSV</button>
+            <button class="btn btn-sm" onclick="document.getElementById('csv-file').click()">Import CSV</button>
+            <input id="csv-file" type="file" accept=".csv,text/csv" style="display:none" onchange="importCSV(event)"/>
+          </div>
+        </div>
+        <div class="form-grid" style="margin-bottom:12px">
+          <div><label>Commercial</label><select id="f-comm" onchange="render()"></select></div>
+          <div><label>Point / Statut</label><select id="f-statut" onchange="render()"><option value="">Tous</option><option value="Client actif">🟢 Client actif</option><option value="En attente de décision">🟠 En attente de décision</option><option value="Refus">🔴 Refus</option><option value="Désactivé">⚪ Désactivé</option><option value="Indésirable">⚫ Indésirable</option></select></div>
+          <div><label>Relance</label><select id="f-relance" onchange="render()"><option value="">Toutes</option><option value="due">À faire / en retard</option><option value="done">Relance déjà faite</option></select></div>
+          <div><label>Recherche</label><input id="f-search" type="text" placeholder="Agence, contact, ville, note..." oninput="render()"/></div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Point / Statut</th><th>Agence / Contact</th><th>Commercial</th><th>Dates &amp; Relances</th><th>Dernier écrit / reprise</th><th class="lead-only">Tarif HT</th><th>Actions</th></tr></thead><tbody id="crm-body"></tbody></table></div>
+      </div></section>
+      <section id="tab-equipe" class="panel lead-only" style="display:none">
+        <div class="card"><strong>Analyse commerciale &amp; continuité de portefeuille</strong><div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Commercial</th><th>Statut / But</th><th>Clients</th><th>🟢 Actifs</th><th>🟠 En attente</th><th>🔴 Refus</th><th>Relances prévues</th><th>Relances faites</th><th>Désact. / Indés.</th></tr></thead><tbody id="comm-body"></tbody></table></div></div>
+        <div class="charts"><div class="card"><strong>Prospections — Mois</strong><div class="chart-box"><canvas id="c-comm-month"></canvas></div></div><div class="card"><strong>Prospections — Année</strong><div class="chart-box"><canvas id="c-comm-year"></canvas></div></div></div>
+        <div class="charts"><div class="card"><strong>Par point couleur</strong><div class="chart-box"><canvas id="c-comm-orders"></canvas></div></div><div class="card"><strong>Relances prévues vs faites</strong><div class="chart-box"><canvas id="c-comm-relances"></canvas></div></div></div>
+      </section>
+      <section id="tab-stock" class="panel" style="display:none"><div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px"><strong>Stock produits finis</strong><button class="btn btn-sm btn-konjac pdg-only" onclick="openProductModal()">+ Nouveau produit</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Référence</th><th>Gamme</th><th>Stock</th><th class="lead-only">Revient HT</th><th class="lead-only">Revente HT</th><th class="lead-only">Marge</th><th class="pdg-only">Action</th></tr></thead><tbody id="stock-body"></tbody></table></div>
+      </div></section>
+      <section id="tab-envois" class="panel pdg-only" style="display:none">
+        <div class="charts"><div class="card"><strong>Évolution des envois</strong><div class="chart-box"><canvas id="c-envois-line"></canvas></div></div><div class="card"><strong>Répartition par destinataire</strong><div class="chart-box"><canvas id="c-envois-pie"></canvas></div></div></div>
+        <div class="card"><strong>Traçabilité des envois (PDG)</strong><table><thead><tr><th>Date</th><th>Destinataire</th><th>Colis</th><th>PV HT</th><th>CA HT</th></tr></thead><tbody id="envois-body"></tbody></table></div>
+      </section>
+      <section id="tab-rapports" class="panel lead-only" style="display:none">
+        <div class="charts"><div class="card"><strong>Adhésions vs appels</strong><div class="chart-box"><canvas id="c-evo"></canvas></div></div><div class="card"><strong>Par statut</strong><div class="chart-box"><canvas id="c-stat"></canvas></div></div><div class="card"><strong>Par réseau</strong><div class="chart-box"><canvas id="c-res"></canvas></div></div><div class="card"><strong>Stock vs Engagé</strong><div class="chart-box"><canvas id="c-stock"></canvas></div></div></div>
+      </section>
+      <section id="tab-admin" class="panel lead-only" style="display:none">
+        <div class="card"><strong>Fiche commercial — Inscription &amp; code d'accès</strong><form id="member-form" style="margin-top:10px"><input type="hidden" id="mem-idx"/><div class="form-grid"><div><label>Nom / Prénom *</label><input id="mem-name" required/></div><div><label>Statut</label><select id="mem-statut"><option>Salarié</option><option>Apprenti</option><option>Stagiaire</option></select></div><div><label>But</label><select id="mem-but"><option>Phoning</option><option>Déplacement</option><option>Salon</option><option>Présentation en magasin</option></select></div><div><label>Code PIN *</label><input id="mem-pin" type="text" inputmode="numeric" maxlength="8" required/></div><div><label class="check-row"><input id="mem-referent" type="checkbox" checked/> Référent clients</label></div></div><div style="display:flex;gap:8px;margin-top:12px"><button type="submit" class="btn btn-sm btn-konjac">Enregistrer</button><button type="button" class="btn btn-sm" onclick="resetMemberForm()">Annuler</button></div></form></div>
+        <div class="card"><strong>Fiches commerciaux</strong><div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Commercial</th><th>Statut</th><th>But</th><th>Référent</th><th>PIN</th><th>Accès</th><th>Actions</th></tr></thead><tbody id="admin-users"></tbody></table></div></div>
+        <div class="card lead-only"><strong>Grille tarifaire</strong><div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Référence</th><th>Gamme</th><th>Revient HT</th><th>Revente HT</th><th>Marge HT</th></tr></thead><tbody id="admin-tarifs"></tbody></table></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="client-modal" class="modal-backdrop"><div class="modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 id="modal-title" style="margin:0;color:var(--navy)">Fiche client</h3><button type="button" class="btn btn-sm" onclick="closeClientModal()">Fermer</button></div>
+  <form id="client-form"><input type="hidden" id="m-id"/><div class="form-grid">
+    <div><label>Agence / Magasin *</label><input id="m-nom" required/></div><div><label>Contact</label><input id="m-contact"/></div><div><label>Ville / Dpt</label><input id="m-ville"/></div><div><label>Réseau</label><input id="m-reseau"/></div>
+    <div><label>Commercial</label><select id="m-comm"></select></div>
+    <div><label>Statut</label><select id="m-statut"><option value="Client actif">🟢 Client actif</option><option value="En attente de décision">🟠 En attente de décision</option><option value="Refus">🔴 Refus</option><option value="Désactivé">⚪ Désactivé</option><option value="Indésirable">⚫ Indésirable</option></select></div>
+    <div><label>Date contact</label><input id="m-date-contact" type="date"/></div><div><label>Relance prévue</label><input id="m-date-relance-prevue" type="date"/></div><div><label>Relance faite</label><input id="m-date-relance-faite" type="date"/></div>
+    <div class="lead-only"><label>Tarif HT (€)</label><input id="m-tarif" type="number" step="0.01" value="24.00"/></div>
+  </div>
+  <div style="margin-top:10px"><label>Synthèse</label><textarea id="m-commentaire"></textarea></div>
+  <div class="notes-box"><strong>Journal écrit</strong><div id="m-notes-list" style="margin-top:8px"></div><div style="margin-top:8px"><label>Nouvel écrit</label><textarea id="m-new-note"></textarea></div></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn" onclick="closeClientModal()">Annuler</button><button type="submit" class="btn btn-konjac">Enregistrer</button></div>
+  </form>
+</div></div>
+
+<div id="product-modal" class="modal-backdrop"><div class="modal" style="max-width:560px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 id="prod-modal-title" style="margin:0;color:var(--navy)">Fiche produit</h3><button type="button" class="btn btn-sm" onclick="closeProductModal()">Fermer</button></div>
+  <form id="product-form"><input type="hidden" id="p-idx"/><div class="form-grid">
+    <div><label>Référence *</label><input id="p-nom" required/></div><div><label>Gamme</label><select id="p-gamme"><option>Bio</option><option>Normal</option></select></div>
+    <div><label>Stock</label><input id="p-stock" type="number" min="0" value="0" required/></div><div><label>Revient HT</label><input id="p-revient" type="number" step="0.01" min="0" value="0" oninput="updateProdMargin()" required/></div><div><label>Revente HT</label><input id="p-revente" type="number" step="0.01" min="0" value="0" oninput="updateProdMargin()" required/></div>
+  </div>
+  <div class="notes-box" style="margin-top:12px"><div id="p-margin-preview" style="font-size:13px;font-weight:700;color:var(--navy)">Marge HT : 0,00 € (0,0 %)</div></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn" onclick="closeProductModal()">Annuler</button><button type="submit" class="btn btn-konjac">Enregistrer</button></div>
+  </form>
+</div></div>
+
+<div id="status-modal" class="modal-backdrop"><div class="modal" style="max-width:480px">
+  <h3 id="status-modal-title" style="margin:0 0 10px;color:var(--navy)">Mise à jour statut</h3>
+  <input type="hidden" id="s-id"/><input type="hidden" id="s-statut"/><label>Commentaire obligatoire *</label><textarea id="s-commentaire"></textarea>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn" onclick="closeStatusModal()">Annuler</button><button type="button" class="btn btn-danger" onclick="confirmStatusChange()">Confirmer</button></div>
+</div></div>
+
+<script>
+const KEY='fk_crm_gh_v6',TODAY=new Date().toISOString().slice(0,10);
+const DEF={
+  users:[{name:'Nhung N’Guyen Déroche',role:'PDG',statutEmbauche:'Direction',butEmbauche:'Direction',referent:true,actif:true,pin:'2026'},{name:'Hélène MARIONNEAU',role:'COMMERCIAL',statutEmbauche:'Salarié',butEmbauche:'Déplacement',referent:true,actif:true,pin:'1405'}],
+  magasins:[
+    {id:'c1',nom:'Biocoop Angers Verneau',contact:'Sophie Laurent',ville:'Angers (49)',reseau:'Biocoop',comm:'Hélène MARIONNEAU',dateContact:'2026-12-12',dateRelancePrevue:'2026-12-22',dateRelanceFaite:'2026-12-14',statut:'Client actif',commentaire:'Accord 30 colis Bio.',tarif:24.5,notes:[{date:'2026-12-14',auteur:'Hélène MARIONNEAU',texte:'Accord confirmé.'}]},
+    {id:'c2',nom:'Biocoop Nantes Centre',contact:'Marc Moreau',ville:'Nantes (44)',reseau:'Biocoop',comm:'Hélène MARIONNEAU',dateContact:'2026-12-10',dateRelancePrevue:'2026-12-18',dateRelanceFaite:'',statut:'En attente de décision',commentaire:'Attente centrale.',tarif:24,notes:[]},
+    {id:'c3',nom:'Biodis Lyon Confluence',contact:'Claire Bernard',ville:'Lyon (69)',reseau:'Biodis',comm:'Hélène MARIONNEAU',dateContact:'2026-12-05',dateRelancePrevue:'',dateRelanceFaite:'2026-12-11',statut:'Refus',commentaire:'Refus tarif.',tarif:22.8,notes:[]}
+  ],
+  produits:[{nom:'Spaghetti Konjac',gamme:'Normal',stock:420,revient:14.2,revente:24.5},{nom:'Spaghetti Konjac',gamme:'Bio',stock:310,revient:16.8,revente:27.9},{nom:'Riz Konjac',gamme:'Normal',stock:285,revient:13.9,revente:24},{nom:'Riz Konjac',gamme:'Bio',stock:95,revient:16.4,revente:27.5},{nom:'Perles Konjac',gamme:'Normal',stock:190,revient:14.5,revente:24.8},{nom:'Perles Konjac',gamme:'Bio',stock:70,revient:17.1,revente:28.2},{nom:'Tagliatelles Konjac',gamme:'Normal',stock:240,revient:14.6,revente:24.9},{nom:'Tagliatelles Konjac',gamme:'Bio',stock:165,revient:17.2,revente:28.4}],
+  envois:[{date:'2026-09-14',dest:'Centrale Biocoop Ouest',colis:140,pv:24.5},{date:'2026-10-20',dest:'Centrale Biocoop Ouest',colis:190,pv:24},{date:'2026-11-12',dest:'Plateforme Biodis Sud',colis:110,pv:22.8}]
+};
+let db;try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){db=null}
+if(!db||!Array.isArray(db.users))db=JSON.parse(JSON.stringify(DEF));
+let me=null,charts={};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const resetData=()=>{try{localStorage.removeItem(KEY)}catch(e){}db=JSON.parse(JSON.stringify(DEF));alert('Réinitialisé (PDG: 2026 | Hélène: 1405).')};
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isLead=()=>me?.role==='PDG'||me?.role==='COMMERCIAL';
+const getRefs=()=>db.users.filter(u=>u.referent!==false);
+function syncReferentSelects(){const r=getRefs().map(u=>u.name),f=document.getElementById('f-comm'),m=document.getElementById('m-comm'),pf=f.value,pm=m.value;f.innerHTML='<option value="">Tous</option>'+r.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');m.innerHTML=r.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(r.includes(pf))f.value=pf;if(r.includes(pm))m.value=pm}
+function applyRoleVisibility(){const p=me?.role==='PDG',l=isLead();document.querySelectorAll('.pdg-only').forEach(el=>el.style.display=p?(el.tagName==='TH'||el.tagName==='TD'?'table-cell':el.classList.contains('btn')?'inline-flex':'block'):'none');document.querySelectorAll('.lead-only').forEach(el=>el.style.display=l?(el.tagName==='TH'||el.tagName==='TD'?'table-cell':el.classList.contains('charts')?'grid':el.classList.contains('btn')?'inline-flex':'block'):'none')}
+function loginPin(pin){const u=db.users.find(x=>String(x.pin).trim()===String(pin).trim()&&x.actif!==false);if(!u){document.getElementById('auth-error').style.display='block';return}me=u;document.getElementById('auth-error').style.display='none';document.getElementById('auth-screen').style.display='none';document.getElementById('app-shell').style.display='flex';document.getElementById('user-label').textContent=`France Konjac — ${u.name} (${u.role})`;showTab('dash')}
+function logout(){me=null;document.getElementById('pin-input').value='';document.getElementById('app-shell').style.display='none';document.getElementById('auth-screen').style.display='flex'}
+document.getElementById('auth-form').addEventListener('submit',e=>{e.preventDefault();loginPin(document.getElementById('pin-input').value)});
+function showTab(t){if(t==='envois'&&me?.role!=='PDG')t='dash';if((t==='equipe'||t==='rapports'||t==='admin')&&!isLead())t='dash';document.querySelectorAll('.panel').forEach(p=>p.style.display='none');document.getElementById('tab-'+t).style.display='block';document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.t===t));applyRoleVisibility();render();if(t==='dash'&&isLead())drawProspectionCharts();if(t==='rapports'&&isLead())drawRapports();if(t==='envois'&&me?.role==='PDG')drawEnvois();if(t==='equipe'&&isLead())drawEquipe()}
+const norm=s=>s==='Accord de commande'||s==='Actif'?'Client actif':s==='En attente de commande'?'En attente de décision':s==='Refus de commande'?'Refus':(s||'En attente de décision');
+const dot=s=>norm(s)==='Client actif'?'dot-green':norm(s)==='En attente de décision'?'dot-orange':norm(s)==='Refus'?'dot-red':norm(s)==='Indésirable'?'dot-black':'dot-grey';
+function makeChart(id,cfg){if(typeof Chart==='undefined')return;const el=document.getElementById(id);if(!el)return;if(charts[id])charts[id].destroy();charts[id]=new Chart(el,cfg)}
+function render(){
+  if(!me)return;syncReferentSelects();const ms=db.magasins.map(m=>({...m,statut:norm(m.statut)}));
+  const due=ms.filter(m=>m.dateRelancePrevue&&m.dateRelancePrevue<=TODAY&&!m.dateRelanceFaite&&m.statut!=='Désactivé'&&m.statut!=='Indésirable');
+  document.getElementById('kpis').innerHTML=[['Fiches',ms.length],['🟢 Actifs',ms.filter(m=>m.statut==='Client actif').length],['🟠 Attente',ms.filter(m=>m.statut==='En attente de décision').length],['🔴 Refus',ms.filter(m=>m.statut==='Refus').length],['Relances dues',due.length],['Stock colis',db.produits.reduce((s,p)=>s+Number(p.stock||0),0)]].map(([l,v])=>`<div class="card" style="margin:0"><div style="font-size:12px;color:var(--muted);font-weight:600">${l}</div><div style="font-size:24px;font-weight:800;color:var(--navy);margin-top:4px">${v}</div></div>`).join('');
+  document.getElementById('due-list').innerHTML=due.length?due.map(m=>`<div style="padding:8px 0;border-bottom:1px solid #EDF1F6;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><button class="client-link" onclick="openClientModal('${esc(m.id)}')">${esc(m.nom)}</button> <span class="due">(${esc(m.dateRelancePrevue)})</span></div><button class="btn btn-sm btn-konjac" onclick="markRelanceDone('${esc(m.id)}')">Marquer faite</button></div>`).join(''):'<span style="color:var(--muted)">Aucune relance en retard.</span>';
+  const low=db.produits.filter(p=>Number(p.stock)<100);
+  document.getElementById('cross').innerHTML=low.length?low.map(p=>`<div><strong>${esc(p.nom)} (${esc(p.gamme)})</strong> — <span class="due">${p.stock} colis</span></div>`).join(''):'<span style="color:var(--dot-green);font-weight:600">Stocks OK.</span>';
+  const fc=document.getElementById('f-comm').value,fs=document.getElementById('f-statut').value,fr=document.getElementById('f-relance').value,q=document.getElementById('f-search').value.toLowerCase().trim();
+  const list=ms.filter(m=>(!fc||m.comm===fc)&&(!fs||m.statut===fs)&&(!(fr==='due'&&!(m.dateRelancePrevue&&m.dateRelancePrevue<=TODAY&&!m.dateRelanceFaite)))&&(!(fr==='done'&&!m.dateRelanceFaite))&&(!q|[m.nom,m.contact,m.ville,m.reseau,m.comm,m.commentaire,...(m.notes||[]).map(n=>n.texte)].join(' ').toLowerCase().includes(q)));
+  document.getElementById('crm-body').innerHTML=list.map(m=>{const ln=(m.notes||[]).slice(-1)[0];const d=m.dateRelancePrevue&&m.dateRelancePrevue<=TODAY&&!m.dateRelanceFaite;return`<tr><td><span class="status-cell"><span class="dot ${dot(m.statut)}"></span>${esc(m.statut)}</span></td><td><button class="client-link" onclick="openClientModal('${esc(m.id)}')">${esc(m.nom)}</button><div style="color:var(--muted);font-size:11.5px">${esc(m.contact||'')} · ${esc(m.ville||'')}</div></td><td>${esc(m.comm||'')}</td><td><div>Contact: ${esc(m.dateContact||'—')}</div><div class="${d?'due':''}">Relance: ${esc(m.dateRelancePrevue||'—')}</div><div style="color:var(--dot-green)">Faite: ${esc(m.dateRelanceFaite||'—')}</div></td><td>${ln?`<strong>${esc(ln.date)}</strong>: ${esc(ln.texte)}`:esc(m.commentaire||'—')}</td><td class="lead-only" style="${isLead()?'':'display:none'}">${Number(m.tarif||0).toFixed(2)} €</td><td><div class="row-actions"><button class="btn btn-sm" onclick="openClientModal('${esc(m.id)}')">Ouvrir</button><button class="btn btn-sm btn-warn" onclick="openStatusModal('${esc(m.id)}','Désactivé')">Désact.</button><button class="btn btn-sm btn-danger" onclick="openStatusModal('${esc(m.id)}','Indésirable')">Indés.</button></div></td></tr>`}).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted)">Aucune fiche.</td></tr>';
+  document.getElementById('stock-body').innerHTML=db.produits.map((p,i)=>`<tr><td><strong>${esc(p.nom)}</strong></td><td>${esc(p.gamme)}</td><td class="${p.stock<100?'due':''}">${p.stock} colis</td><td class="lead-only" style="${isLead()?'':'display:none'}">${Number(p.revient||0).toFixed(2)} €</td><td class="lead-only" style="${isLead()?'':'display:none'}">${Number(p.revente||0).toFixed(2)} €</td><td class="lead-only" style="${isLead()?'':'display:none'}">${(p.revente-p.revient).toFixed(2)} €</td><td class="pdg-only" style="${me.role==='PDG'?'':'display:none'}"><button class="btn btn-sm" onclick="openProductModal(${i})">Modifier</button></td></tr>`).join('');
+  document.getElementById('envois-body').innerHTML=db.envois.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.dest)}</td><td>${e.colis}</td><td>${Number(e.pv).toFixed(2)} €</td><td><strong>${(e.colis*e.pv).toFixed(2)} €</strong></td></tr>`).join('');
+  document.getElementById('admin-users').innerHTML=db.users.map((u,i)=>`<tr><td><strong>${esc(u.name)}</strong> (${esc(u.role)})</td><td>${esc(u.statutEmbauche||'—')}</td><td>${esc(u.butEmbauche||'—')}</td><td>${u.referent!==false?'Oui':'Non'}</td><td><code>${esc(u.pin)}</code></td><td>${u.actif!==false?'Actif':'Désactivé'}</td><td><button class="btn btn-sm" onclick="editMember(${i})">Modifier</button>${u.role!=='PDG'?` <button class="btn btn-sm" onclick="toggleMember(${i})">${u.actif!==false?'Désactiver':'Activer'}</button>`:''}</td></tr>`).join('');
+  document.getElementById('admin-tarifs').innerHTML=db.produits.map(p=>`<tr><td>${esc(p.nom)}</td><td>${esc(p.gamme)}</td><td>${Number(p.revient).toFixed(2)} €</td><td>${Number(p.revente).toFixed(2)} €</td><td><strong>${(p.revente-p.revient).toFixed(2)} €</strong></td></tr>`).join('');
+  document.getElementById('comm-body').innerHTML=db.users.map(u=>{const o=ms.filter(m=>m.comm===u.name);return`<tr><td><strong>${esc(u.name)}</strong></td><td>${esc(u.statutEmbauche||'')} / ${esc(u.butEmbauche||'')}</td><td>${o.length}</td><td>${o.filter(m=>m.statut==='Client actif').length}</td><td>${o.filter(m=>m.statut==='En attente de décision').length}</td><td>${o.filter(m=>m.statut==='Refus').length}</td><td>${o.filter(m=>m.dateRelancePrevue).length}</td><td>${o.filter(m=>m.dateRelanceFaite).length}</td><td>${o.filter(m=>m.statut==='Désactivé'||m.statut==='Indésirable').length}</td></tr>`}).join('');
+}
+function markRelanceDone(id){const m=db.magasins.find(x=>x.id===id);if(!m)return;m.dateRelanceFaite=TODAY;(m.notes=m.notes||[]).push({date:TODAY,auteur:me.name,texte:'Relance effectuée.'});save();render()}
+function openClientModal(id){syncReferentSelects();const m=id?db.magasins.find(x=>x.id===id):null;document.getElementById('modal-title').textContent=m?'Fiche client — '+m.nom:'Nouveau client';['m-id','m-nom','m-contact','m-ville','m-reseau','m-comm','m-statut','m-date-contact','m-date-relance-prevue','m-date-relance-faite','m-tarif','m-commentaire'].forEach(k=>{const el=document.getElementById(k);const map={'m-id':m?.id||'','m-nom':m?.nom||'','m-contact':m?.contact||'','m-ville':m?.ville||'','m-reseau':m?.reseau||'','m-comm':m?.comm||me?.name||'','m-statut':m?norm(m.statut):'En attente de décision','m-date-contact':m?.dateContact||TODAY,'m-date-relance-prevue':m?.dateRelancePrevue||'','m-date-relance-faite':m?.dateRelanceFaite||'','m-tarif':m?Number(m.tarif||24).toFixed(2):'24.00','m-commentaire':m?.commentaire||''};el.value=map[k]});document.getElementById('m-new-note').value='';document.getElementById('m-notes-list').innerHTML=(m?.notes||[]).length?m.notes.slice().reverse().map(n=>`<div class="note-item"><div class="note-meta">${esc(n.date)} — ${esc(n.auteur)}</div><div>${esc(n.texte)}</div></div>`).join(''):'<div style="font-size:12px;color:var(--muted)">Aucun écrit.</div>';document.getElementById('client-modal').style.display='flex'}
+function closeClientModal(){document.getElementById('client-modal').style.display='none'}
+document.getElementById('client-form').addEventListener('submit',e=>{e.preventDefault();const id=document.getElementById('m-id').value,nt=document.getElementById('m-new-note').value.trim();const d={id:id||'c'+Date.now(),nom:document.getElementById('m-nom').value.trim(),contact:document.getElementById('m-contact').value.trim(),ville:document.getElementById('m-ville').value.trim(),reseau:document.getElementById('m-reseau').value.trim(),comm:document.getElementById('m-comm').value,statut:document.getElementById('m-statut').value,dateContact:document.getElementById('m-date-contact').value,dateRelancePrevue:document.getElementById('m-date-relance-prevue').value,dateRelanceFaite:document.getElementById('m-date-relance-faite').value,tarif:parseFloat(document.getElementById('m-tarif').value)||0,commentaire:document.getElementById('m-commentaire').value.trim()};if(id){const ex=db.magasins.find(x=>x.id===id);if(ex){d.notes=ex.notes||[];if(nt)d.notes.push({date:TODAY,auteur:me.name,texte:nt});Object.assign(ex,d)}}else{d.notes=nt?[{date:TODAY,auteur:me.name,texte:nt}]:[];db.magasins.unshift(d)}save();closeClientModal();render()});
+function openStatusModal(id,s){document.getElementById('s-id').value=id;document.getElementById('s-statut').value=s;document.getElementById('status-modal-title').textContent='Passer en « '+s+' »';document.getElementById('s-commentaire').value='';document.getElementById('status-modal').style.display='flex'}
+function closeStatusModal(){document.getElementById('status-modal').style.display='none'}
+function confirmStatusChange(){const id=document.getElementById('s-id').value,s=document.getElementById('s-statut').value,c=document.getElementById('s-commentaire').value.trim();if(!c){alert('Motif obligatoire.');return}const m=db.magasins.find(x=>x.id===id);if(m){m.statut=s;m.commentaire=c;(m.notes=m.notes||[]).push({date:TODAY,auteur:me.name,texte:`[${s}] ${c}`});save()}closeStatusModal();render()}
+function updateProdMargin(){const r=parseFloat(document.getElementById('p-revient').value)||0,v=parseFloat(document.getElementById('p-revente').value)||0,mg=v-r;document.getElementById('p-margin-preview').textContent=`Marge HT : ${mg.toFixed(2)} € (${v>0?(mg/v*100).toFixed(1):'0.0'} %)`}
+function openProductModal(i){const p=i!==undefined?db.produits[i]:null;document.getElementById('p-idx').value=p!==null?String(i):'';document.getElementById('prod-modal-title').textContent=p?'Modifier — '+p.nom:'Nouveau produit';document.getElementById('p-nom').value=p?.nom||'';document.getElementById('p-gamme').value=p?.gamme||'Bio';document.getElementById('p-stock').value=p?.stock??0;document.getElementById('p-revient').value=p?.revient??0;document.getElementById('p-revente').value=p?.revente??0;updateProdMargin();document.getElementById('product-modal').style.display='flex'}
+function closeProductModal(){document.getElementById('product-modal').style.display='none'}
+document.getElementById('product-form').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('p-idx').value,o={nom:document.getElementById('p-nom').value.trim(),gamme:document.getElementById('p-gamme').value,stock:parseInt(document.getElementById('p-stock').value,10)||0,revient:parseFloat(document.getElementById('p-revient').value)||0,revente:parseFloat(document.getElementById('p-revente').value)||0};if(i!=='')db.produits[Number(i)]=o;else db.produits.push(o);save();closeProductModal();render()});
+function resetMemberForm(){['mem-idx','mem-name','mem-pin'].forEach(id=>document.getElementById(id).value='');document.getElementById('mem-statut').value='Salarié';document.getElementById('mem-but').value='Phoning';document.getElementById('mem-referent').checked=true}
+function editMember(i){const u=db.users[i];document.getElementById('mem-idx').value=String(i);document.getElementById('mem-name').value=u.name;document.getElementById('mem-statut').value=u.statutEmbauche||'Salarié';document.getElementById('mem-but').value=u.butEmbauche||'Phoning';document.getElementById('mem-pin').value=u.pin;document.getElementById('mem-referent').checked=u.referent!==false}
+function toggleMember(i){db.users[i].actif=!(db.users[i].actif!==false);save();render()}
+document.getElementById('member-form').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('mem-idx').value,o={name:document.getElementById('mem-name').value.trim(),role:i!==''?db.users[Number(i)].role:'COMMERCIAL',statutEmbauche:document.getElementById('mem-statut').value,butEmbauche:document.getElementById('mem-but').value,pin:document.getElementById('mem-pin').value.trim(),referent:document.getElementById('mem-referent').checked,actif:true};if(i!=='')db.users[Number(i)]=o;else db.users.push(o);save();resetMemberForm();render()});
+const cnt=l=>['Client actif','En attente de décision','Refus'].map(s=>l.filter(m=>norm(m.statut)===s).length);
+function drawProspectionCharts(){const m=TODAY.slice(0,7),y=TODAY.slice(0,4),l=['Actifs','Attente','Refus'],c=['#16A34A','#EA580C','#DC2626'];makeChart('c-prosp-month',{type:'doughnut',data:{labels:l,datasets:[{data:cnt(db.magasins.filter(x=>(x.dateContact||'').startsWith(m))),backgroundColor:c}]},options:{maintainAspectRatio:false}});makeChart('c-prosp-year',{type:'doughnut',data:{labels:l,datasets:[{data:cnt(db.magasins.filter(x=>(x.dateContact||'').startsWith(y))),backgroundColor:c}]},options:{maintainAspectRatio:false}})}
+function drawEquipe(){const l=db.users.map(u=>u.name),m=TODAY.slice(0,7),y=TODAY.slice(0,4);makeChart('c-comm-month',{type:'bar',data:{labels:l,datasets:[{label:'Mois',data:l.map(n=>db.magasins.filter(x=>x.comm===n&&(x.dateContact||'').startsWith(m)).length),backgroundColor:'#081B38'}]},options:{maintainAspectRatio:false}});makeChart('c-comm-year',{type:'bar',data:{labels:l,datasets:[{label:'Année',data:l.map(n=>db.magasins.filter(x=>x.comm===n&&(x.dateContact||'').startsWith(y)).length),backgroundColor:'#7DA663'}]},options:{maintainAspectRatio:false}});makeChart('c-comm-orders',{type:'pie',data:{labels:['Actifs','Attente','Refus'],datasets:[{data:cnt(db.magasins),backgroundColor:['#16A34A','#EA580C','#DC2626']}]},options:{maintainAspectRatio:false}});makeChart('c-comm-relances',{type:'bar',data:{labels:l,datasets:[{label:'Prévues',data:l.map(n=>db.magasins.filter(x=>x.comm===n&&x.dateRelancePrevue).length),backgroundColor:'#EA580C'},{label:'Faites',data:l.map(n=>db.magasins.filter(x=>x.comm===n&&x.dateRelanceFaite).length),backgroundColor:'#16A34A'}]},options:{maintainAspectRatio:false}})}
+function drawEnvois(){makeChart('c-envois-line',{type:'line',data:{labels:db.envois.map(e=>e.date),datasets:[{label:'Colis',data:db.envois.map(e=>e.colis),borderColor:'#081B38',tension:.3}]},options:{maintainAspectRatio:false}});const b={};db.envois.forEach(e=>b[e.dest]=(b[e.dest]||0)+e.colis);makeChart('c-envois-pie',{type:'doughnut',data:{labels:Object.keys(b),datasets:[{data:Object.values(b),backgroundColor:['#081B38','#7DA663','#8B151A','#EA580C']}]},options:{maintainAspectRatio:false}})}
+function drawRapports(){makeChart('c-evo',{type:'bar',data:{labels:['Actifs','Attente','Refus'],datasets:[{label:'Contacts',data:cnt(db.magasins),backgroundColor:['#16A34A','#EA580C','#DC2626']}]},options:{maintainAspectRatio:false}});makeChart('c-stat',{type:'doughnut',data:{labels:['Actifs','Attente','Refus'],datasets:[{data:cnt(db.magasins),backgroundColor:['#16A34A','#EA580C','#DC2626']}]},options:{maintainAspectRatio:false}});const r={};db.magasins.forEach(m=>{const k=m.reseau||'Autre';r[k]=(r[k]||0)+1});makeChart('c-res',{type:'pie',data:{labels:Object.keys(r),datasets:[{data:Object.values(r),backgroundColor:['#081B38','#7DA663','#8B151A','#EA580C']}]},options:{maintainAspectRatio:false}});makeChart('c-stock',{type:'bar',data:{labels:db.produits.map(p=>`${p.nom} (${p.gamme})`),datasets:[{label:'Stock',data:db.produits.map(p=>p.stock),backgroundColor:'#7DA663'}]},options:{maintainAspectRatio:false}})}
+function exportCSV(){const rows=[['Nom','Contact','Ville','Reseau','Commercial','Statut','DateContact','DateRelancePrevue','DateRelanceFaite','Tarif','Commentaire'],...db.magasins.map(m=>[m.nom,m.contact,m.ville,m.reseau,m.comm,m.statut,m.dateContact,m.dateRelancePrevue,m.dateRelanceFaite,m.tarif,m.commentaire].map(v=>`"${String(v||'').replace(/"/g,'""')}"`))];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8;'}));a.download='france-konjac-clients.csv';a.click()}
+function importCSV(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{String(r.result||'').split(/\r?\n/).slice(1).filter(Boolean).forEach(l=>{const c=l.split(';').map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"'));if(c[0])db.magasins.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,5),nom:c[0],contact:c[1]||'',ville:c[2]||'',reseau:c[3]||'',comm:c[4]||me.name,statut:c[5]||'En attente de décision',dateContact:c[6]||TODAY,dateRelancePrevue:c[7]||'',dateRelanceFaite:c[8]||'',tarif:parseFloat(c[9])||24,commentaire:c[10]||'',notes:[]})});save();render();ev.target.value=''};r.readAsText(f,'utf-8')}
+</script>
+</body>
+</html>
