@@ -4,10 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>France Konjac — Logiciel Commercial &amp; Stock</title>
-  <link rel="icon" type="image/x-icon" href="./icons/france-konjac.ico" sizes="any" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/france-konjac-192.png" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icons/france-konjac-192.png" />
-  <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="theme-color" content="#081B38" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
@@ -368,8 +364,8 @@
       </div>
 
       <div style="margin-top:10px;">
-        <label>Synthèse / Commentaire principal (accord, refus, attente, motif désactivation / indésirable)</label>
-        <textarea id="m-commentaire" placeholder="Ex: Accord 20 colis Bio / Refus tarif / En attente décision centrale / Désactivé : fermeture..."></textarea>
+        <label>Synthèse / Commentaire principal</label>
+        <textarea id="m-commentaire" placeholder="Ex: Accord 20 colis Bio / Refus tarif / En attente décision centrale..."></textarea>
       </div>
 
       <div class="notes-box">
@@ -482,17 +478,29 @@ const DEF = {
   ]
 };
 
-let db = JSON.parse(localStorage.getItem(KEY) || 'null') || JSON.parse(JSON.stringify(DEF));
+let db = null;
+try {
+  db = JSON.parse(localStorage.getItem(KEY) || 'null');
+} catch (e) {
+  db = null;
+}
+if (!db || !Array.isArray(db.users)) {
+  db = JSON.parse(JSON.stringify(DEF));
+}
 let me = null;
 let charts = {};
 
-function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
-function resetData() {
-  localStorage.removeItem(KEY);
-  db = JSON.parse(JSON.stringify(DEF));
-  alert('Données réinitialisées (comptes actifs : PDG et Hélène).');
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
 }
-function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function resetData() {
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  db = JSON.parse(JSON.stringify(DEF));
+  alert('Données réinitialisées (PDG : 2026 | Hélène : 1405).');
+}
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
 function isLead() { return me?.role === 'PDG' || me?.role === 'COMMERCIAL'; }
 function getReferents() { return db.users.filter(u => u.referent !== false); }
 
@@ -535,16 +543,26 @@ function loginPin(pin) {
   showTab('dash');
   render();
 }
-function logout() { me = null; document.getElementById('pin-input').value = ''; document.getElementById('app-shell').style.display = 'none'; document.getElementById('auth-screen').style.display = 'flex'; }
-document.getElementById('auth-form').addEventListener('submit', e => { e.preventDefault(); loginPin(document.getElementById('pin-input').value); });
+
+function logout() {
+  me = null;
+  document.getElementById('pin-input').value = '';
+  document.getElementById('app-shell').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+document.getElementById('auth-form').addEventListener('submit', e => {
+  e.preventDefault();
+  loginPin(document.getElementById('pin-input').value);
+});
 
 function showTab(t) {
-  if ((t === 'envois') && me?.role !== 'PDG') t = 'dash';
+  if (t === 'envois' && me?.role !== 'PDG') t = 'dash';
   if ((t === 'equipe' || t === 'rapports' || t === 'admin') && !isLead()) t = 'dash';
   document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
   document.getElementById('tab-' + t).style.display = 'block';
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
   applyRoleVisibility();
+  render();
   if (t === 'dash' && isLead()) drawProspectionCharts();
   if (t === 'rapports' && isLead()) drawRapports();
   if (t === 'envois' && me?.role === 'PDG') drawEnvois();
@@ -566,6 +584,278 @@ function normalizeStatut(statut) {
   return statut || 'En attente de décision';
 }
 
+function makeChart(id, cfg) {
+  if (typeof Chart === 'undefined') return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(el, cfg);
+}
+
+function render() {
+  if (!me) return;
+  syncReferentSelects();
+  const ms = db.magasins.map(m => ({ ...m, statut: normalizeStatut(m.statut) }));
+
+  // KPIs
+  const actifs = ms.filter(m => m.statut === 'Client actif').length;
+  const attente = ms.filter(m => m.statut === 'En attente de décision').length;
+  const refus = ms.filter(m => m.statut === 'Refus').length;
+  const totalStock = db.produits.reduce((s, p) => s + Number(p.stock || 0), 0);
+  const due = ms.filter(m => m.dateRelancePrevue && m.dateRelancePrevue <= TODAY && !m.dateRelanceFaite && m.statut !== 'Désactivé' && m.statut !== 'Indésirable');
+
+  document.getElementById('kpis').innerHTML = [
+    ['Total fiches', ms.length],
+    ['🟢 Clients actifs', actifs],
+    ['🟠 En attente', attente],
+    ['🔴 Refus', refus],
+    ['Relances dues', due.length],
+    ['Stock fini (colis)', totalStock]
+  ].map(([l, v]) => `<div class="card" style="margin:0;"><div style="font-size:12px;color:var(--muted);font-weight:600;">${l}</div><div style="font-size:24px;font-weight:800;color:var(--navy);margin-top:4px;">${v}</div></div>`).join('');
+
+  // Relances dues
+  document.getElementById('due-list').innerHTML = due.length
+    ? due.map(m => `<div style="padding:8px 0;border-bottom:1px solid #EDF1F6;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div><button class="client-link" onclick="openClientModal('${esc(m.id)}')">${esc(m.nom)}</button> — ${esc(m.contact || '')} <span class="due">(prévu le ${esc(m.dateRelancePrevue)})</span></div>
+        <button class="btn btn-sm btn-konjac" onclick="markRelanceDone('${esc(m.id)}')">Marquer faite</button>
+      </div>`).join('')
+    : '<span style="color:var(--muted);">Aucune relance en retard aujourd\'hui.</span>';
+
+  // Croisement stock
+  const low = db.produits.filter(p => Number(p.stock) < 100);
+  document.getElementById('cross').innerHTML = low.length
+    ? low.map(p => `<div style="padding:6px 0;border-bottom:1px solid #EDF1F6;"><strong>${esc(p.nom)} (${esc(p.gamme)})</strong> — <span class="due">${p.stock} colis restants (seuil bas)</span></div>`).join('')
+    : '<span style="color:var(--dot-green);font-weight:600;">Tous les stocks sont au-dessus du seuil d\'alerte (100 colis).</span>';
+
+  // CRM table
+  const fComm = document.getElementById('f-comm').value;
+  const fStat = document.getElementById('f-statut').value;
+  const fRel = document.getElementById('f-relance').value;
+  const q = document.getElementById('f-search').value.toLowerCase().trim();
+
+  const filtered = ms.filter(m => {
+    if (fComm && m.comm !== fComm) return false;
+    if (fStat && m.statut !== fStat) return false;
+    if (fRel === 'due' && !(m.dateRelancePrevue && m.dateRelancePrevue <= TODAY && !m.dateRelanceFaite)) return false;
+    if (fRel === 'done' && !m.dateRelanceFaite) return false;
+    if (q) {
+      const hay = [m.nom, m.contact, m.ville, m.reseau, m.comm, m.commentaire, ...(m.notes || []).map(n => n.texte)].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('crm-body').innerHTML = filtered.map(m => {
+    const lastNote = (m.notes && m.notes.length) ? m.notes[m.notes.length - 1] : null;
+    const isDue = m.dateRelancePrevue && m.dateRelancePrevue <= TODAY && !m.dateRelanceFaite;
+    return `<tr>
+      <td><span class="status-cell"><span class="dot ${dotClass(m.statut)}"></span>${esc(m.statut)}</span></td>
+      <td><button class="client-link" onclick="openClientModal('${esc(m.id)}')">${esc(m.nom)}</button><div style="color:var(--muted);font-size:11.5px;">${esc(m.contact || '')} · ${esc(m.ville || '')} · ${esc(m.reseau || '')}</div></td>
+      <td>${esc(m.comm || '')}</td>
+      <td>
+        <div>Contact: ${esc(m.dateContact || '—')}</div>
+        <div class="${isDue ? 'due' : ''}">Relance: ${esc(m.dateRelancePrevue || '—')}</div>
+        <div style="color:var(--dot-green);">Faite: ${esc(m.dateRelanceFaite || '—')}</div>
+      </td>
+      <td>${lastNote ? `<div style="font-size:11.5px;"><strong>${esc(lastNote.date)}</strong> (${esc(lastNote.auteur)})<br>${esc(lastNote.texte)}</div>` : esc(m.commentaire || '—')}</td>
+      <td class="lead-only" style="${isLead() ? '' : 'display:none;'}">${Number(m.tarif || 0).toFixed(2)} €</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-sm" onclick="openClientModal('${esc(m.id)}')">Ouvrir</button>
+          <button class="btn btn-sm btn-warn" onclick="openStatusModal('${esc(m.id)}','Désactivé')">Désact.</button>
+          <button class="btn btn-sm btn-danger" onclick="openStatusModal('${esc(m.id)}','Indésirable')">Indés.</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Aucune fiche trouvée.</td></tr>';
+
+  // Stock table
+  document.getElementById('stock-body').innerHTML = db.produits.map((p, idx) => {
+    const marge = Number(p.revente || 0) - Number(p.revient || 0);
+    return `<tr>
+      <td><strong>${esc(p.nom)}</strong></td>
+      <td>${esc(p.gamme)}</td>
+      <td class="${p.stock < 100 ? 'due' : ''}">${p.stock} colis</td>
+      <td class="lead-only" style="${isLead() ? '' : 'display:none;'}">${Number(p.revient || 0).toFixed(2)} €</td>
+      <td class="lead-only" style="${isLead() ? '' : 'display:none;'}">${Number(p.revente || 0).toFixed(2)} €</td>
+      <td class="lead-only" style="${isLead() ? '' : 'display:none;'}">${marge.toFixed(2)} €</td>
+      <td class="pdg-only" style="${me.role === 'PDG' ? '' : 'display:none;'}"><button class="btn btn-sm" onclick="openProductModal(${idx})">Modifier</button></td>
+    </tr>`;
+  }).join('');
+
+  // Envois table
+  document.getElementById('envois-body').innerHTML = db.envois.map(e =>
+    `<tr><td>${esc(e.date)}</td><td>${esc(e.dest)}</td><td>${e.colis}</td><td>${Number(e.pv).toFixed(2)} €</td><td><strong>${(e.colis * e.pv).toFixed(2)} €</strong></td></tr>`
+  ).join('');
+
+  // Admin users & tarifs
+  document.getElementById('admin-users').innerHTML = db.users.map((u, idx) => `<tr>
+    <td><strong>${esc(u.name)}</strong> (${esc(u.role)})</td>
+    <td>${esc(u.statutEmbauche || '—')}</td>
+    <td>${esc(u.butEmbauche || '—')}</td>
+    <td>${u.referent !== false ? 'Oui' : 'Non'}</td>
+    <td><code>${esc(u.pin)}</code></td>
+    <td>${u.actif !== false ? '<span style="color:var(--dot-green);font-weight:700;">Actif</span>' : '<span style="color:var(--dot-red);font-weight:700;">Désactivé</span>'}</td>
+    <td>
+      <div class="row-actions">
+        <button class="btn btn-sm" onclick="editMember(${idx})">Modifier</button>
+        ${u.role !== 'PDG' ? `<button class="btn btn-sm" onclick="toggleMember(${idx})">${u.actif !== false ? 'Désactiver' : 'Activer'}</button>` : ''}
+      </div>
+    </td>
+  </tr>`).join('');
+
+  document.getElementById('admin-tarifs').innerHTML = db.produits.map(p =>
+    `<tr><td>${esc(p.nom)}</td><td>${esc(p.gamme)}</td><td>${Number(p.revient).toFixed(2)} €</td><td>${Number(p.revente).toFixed(2)} €</td><td><strong>${(p.revente - p.revient).toFixed(2)} €</strong></td></tr>`
+  ).join('');
+
+  // Equipe table
+  document.getElementById('comm-body').innerHTML = db.users.map(u => {
+    const owned = ms.filter(m => m.comm === u.name);
+    return `<tr>
+      <td><strong>${esc(u.name)}</strong></td>
+      <td>${esc(u.statutEmbauche || '')} / ${esc(u.butEmbauche || '')}</td>
+      <td>${owned.length}</td>
+      <td>${owned.filter(m => m.statut === 'Client actif').length}</td>
+      <td>${owned.filter(m => m.statut === 'En attente de décision').length}</td>
+      <td>${owned.filter(m => m.statut === 'Refus').length}</td>
+      <td>${owned.filter(m => m.dateRelancePrevue).length}</td>
+      <td>${owned.filter(m => m.dateRelanceFaite).length}</td>
+      <td>${owned.filter(m => m.statut === 'Désactivé' || m.statut === 'Indésirable').length}</td>
+    </tr>`;
+  }).join('');
+}
+
+function markRelanceDone(id) {
+  const m = db.magasins.find(x => x.id === id);
+  if (!m) return;
+  m.dateRelanceFaite = TODAY;
+  if (!m.notes) m.notes = [];
+  m.notes.push({ date: TODAY, auteur: me.name, texte: 'Relance effectuée.' });
+  save();
+  render();
+}
+
+function openClientModal(id) {
+  syncReferentSelects();
+  const m = id ? db.magasins.find(x => x.id === id) : null;
+  document.getElementById('modal-title').textContent = m ? 'Fiche client — ' + m.nom : 'Nouveau client';
+  document.getElementById('m-id').value = m ? m.id : '';
+  document.getElementById('m-nom').value = m ? m.nom : '';
+  document.getElementById('m-contact').value = m ? (m.contact || '') : '';
+  document.getElementById('m-ville').value = m ? (m.ville || '') : '';
+  document.getElementById('m-reseau').value = m ? (m.reseau || '') : '';
+  document.getElementById('m-comm').value = m ? m.comm : (me?.name || '');
+  document.getElementById('m-statut').value = m ? normalizeStatut(m.statut) : 'En attente de décision';
+  document.getElementById('m-date-contact').value = m ? (m.dateContact || TODAY) : TODAY;
+  document.getElementById('m-date-relance-prevue').value = m ? (m.dateRelancePrevue || '') : '';
+  document.getElementById('m-date-relance-faite').value = m ? (m.dateRelanceFaite || '') : '';
+  document.getElementById('m-tarif').value = m ? Number(m.tarif || 24).toFixed(2) : '24.00';
+  document.getElementById('m-commentaire').value = m ? (m.commentaire || '') : '';
+  document.getElementById('m-new-note').value = '';
+  const notes = m?.notes || [];
+  document.getElementById('m-notes-list').innerHTML = notes.length
+    ? notes.slice().reverse().map(n => `<div class="note-item"><div class="note-meta">${esc(n.date)} — ${esc(n.auteur)}</div><div>${esc(n.texte)}</div></div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted);">Aucun écrit enregistré pour le moment.</div>';
+  document.getElementById('client-modal').style.display = 'flex';
+}
+function closeClientModal() { document.getElementById('client-modal').style.display = 'none'; }
+
+document.getElementById('client-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const id = document.getElementById('m-id').value;
+  const newNoteText = document.getElementById('m-new-note').value.trim();
+  const data = {
+    id: id || ('c' + Date.now()),
+    nom: document.getElementById('m-nom').value.trim(),
+    contact: document.getElementById('m-contact').value.trim(),
+    ville: document.getElementById('m-ville').value.trim(),
+    reseau: document.getElementById('m-reseau').value.trim(),
+    comm: document.getElementById('m-comm').value,
+    statut: document.getElementById('m-statut').value,
+    dateContact: document.getElementById('m-date-contact').value,
+    dateRelancePrevue: document.getElementById('m-date-relance-prevue').value,
+    dateRelanceFaite: document.getElementById('m-date-relance-faite').value,
+    tarif: parseFloat(document.getElementById('m-tarif').value) || 0,
+    commentaire: document.getElementById('m-commentaire').value.trim()
+  };
+  if (id) {
+    const existing = db.magasins.find(x => x.id === id);
+    if (existing) {
+      data.notes = existing.notes || [];
+      if (newNoteText) data.notes.push({ date: TODAY, auteur: me.name, texte: newNoteText });
+      Object.assign(existing, data);
+    }
+  } else {
+    data.notes = newNoteText ? [{ date: TODAY, auteur: me.name, texte: newNoteText }] : [];
+    db.magasins.unshift(data);
+  }
+  save();
+  closeClientModal();
+  render();
+});
+
+function openStatusModal(id, statut) {
+  document.getElementById('s-id').value = id;
+  document.getElementById('s-statut').value = statut;
+  document.getElementById('status-modal-title').textContent = 'Passer en « ' + statut + ' »';
+  document.getElementById('s-commentaire').value = '';
+  document.getElementById('status-modal').style.display = 'flex';
+}
+function closeStatusModal() { document.getElementById('status-modal').style.display = 'none'; }
+function confirmStatusChange() {
+  const id = document.getElementById('s-id').value;
+  const statut = document.getElementById('s-statut').value;
+  const comm = document.getElementById('s-commentaire').value.trim();
+  if (!comm) { alert('Merci de saisir un motif.'); return; }
+  const m = db.magasins.find(x => x.id === id);
+  if (m) {
+    m.statut = statut;
+    m.commentaire = comm;
+    if (!m.notes) m.notes = [];
+    m.notes.push({ date: TODAY, auteur: me.name, texte: '[' + statut + '] ' + comm });
+    save();
+  }
+  closeStatusModal();
+  render();
+}
+
+function updateProdMargin() {
+  const rev = parseFloat(document.getElementById('p-revient').value) || 0;
+  const vente = parseFloat(document.getElementById('p-revente').value) || 0;
+  const marge = vente - rev;
+  const pct = vente > 0 ? (marge / vente) * 100 : 0;
+  document.getElementById('p-margin-preview').textContent = `Marge HT : ${marge.toFixed(2)} € (${pct.toFixed(1)} %)`;
+}
+function openProductModal(idx) {
+  const p = (idx !== undefined && idx !== null) ? db.produits[idx] : null;
+  document.getElementById('p-idx').value = p ? String(idx) : '';
+  document.getElementById('prod-modal-title').textContent = p ? 'Modifier — ' + p.nom : 'Nouveau produit (PDG)';
+  document.getElementById('p-nom').value = p ? p.nom : '';
+  document.getElementById('p-gamme').value = p ? p.gamme : 'Bio';
+  document.getElementById('p-stock').value = p ? p.stock : 0;
+  document.getElementById('p-revient').value = p ? p.revient : 0;
+  document.getElementById('p-revente').value = p ? p.revente : 0;
+  updateProdMargin();
+  document.getElementById('product-modal').style.display = 'flex';
+}
+function closeProductModal() { document.getElementById('product-modal').style.display = 'none'; }
+document.getElementById('product-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const idx = document.getElementById('p-idx').value;
+  const obj = {
+    nom: document.getElementById('p-nom').value.trim(),
+    gamme: document.getElementById('p-gamme').value,
+    stock: parseInt(document.getElementById('p-stock').value, 10) || 0,
+    revient: parseFloat(document.getElementById('p-revient').value) || 0,
+    revente: parseFloat(document.getElementById('p-revente').value) || 0
+  };
+  if (idx !== '') db.produits[Number(idx)] = obj;
+  else db.produits.push(obj);
+  save();
+  closeProductModal();
+  render();
+});
+
 function resetMemberForm() {
   document.getElementById('mem-idx').value = '';
   document.getElementById('mem-name').value = '';
@@ -575,440 +865,6 @@ function resetMemberForm() {
   document.getElementById('mem-referent').checked = true;
 }
 function editMember(idx) {
-  if (!isLead()) return;
-  const u = db.users[idx]; if (!u) return;
-  document.getElementById('mem-idx').value = idx;
-  document.getElementById('mem-name').value = u.name;
-  document.getElementById('mem-statut').value = u.statutEmbauche || 'Salarié';
-  document.getElementById('mem-but').value = u.butEmbauche || 'Phoning';
-  document.getElementById('mem-pin').value = u.pin;
-  document.getElementById('mem-referent').checked = u.referent !== false;
-}
-function toggleMemberActive(idx) {
-  if (!isLead()) return;
-  const u = db.users[idx]; if (!u) return;
-  if (u.role === 'PDG') { alert('Le compte PDG ne peut pas être désactivé ici.'); return; }
-  u.actif = u.actif === false ? true : false;
-  save(); render();
-}
-function reassignMemberClients(idx) {
-  if (!isLead()) return;
-  const u = db.users[idx]; if (!u) return;
-  const target = prompt('Réaffecter les fiches de ' + u.name + ' vers :', 'Hélène MARIONNEAU');
-  if (!target) return;
-  const trimmed = target.trim();
-  if (!db.users.some(x => x.name === trimmed)) { alert('Commercial introuvable dans la liste.'); return; }
-  let count = 0;
-  db.magasins.forEach(m => {
-    if (m.comm === u.name) {
-      m.comm = trimmed;
-      m.notes = Array.isArray(m.notes) ? m.notes : [];
-      m.notes.push({ date: TODAY, auteur: me?.name || 'Direction', texte: 'Réaffectation : ' + u.name + ' → ' + trimmed + '.' });
-      count++;
-    }
-  });
-  save(); render();
-  alert(count + ' fiche(s) réaffectée(s) vers ' + trimmed + '.');
-}
-document.getElementById('member-form').addEventListener('submit', e => {
-  e.preventDefault();
-  if (!isLead()) return;
-  const idx = parseInt(document.getElementById('mem-idx').value, 10);
-  const name = document.getElementById('mem-name').value.trim();
-  const statutEmbauche = document.getElementById('mem-statut').value;
-  const butEmbauche = document.getElementById('mem-but').value;
-  const pin = document.getElementById('mem-pin').value.trim();
-  const referent = document.getElementById('mem-referent').checked;
-  if (!name || !pin) return;
-  if (db.users.some((u, i) => u.pin === pin && i !== idx)) { alert('Ce code PIN est déjà utilisé.'); return; }
-  if (!isNaN(idx) && db.users[idx]) {
-    const oldName = db.users[idx].name;
-    const isPdg = db.users[idx].role === 'PDG';
-    db.users[idx] = {
-      ...db.users[idx],
-      name,
-      statutEmbauche: isPdg ? 'Direction' : statutEmbauche,
-      butEmbauche: isPdg ? 'Direction' : butEmbauche,
-      referent: isPdg ? true : referent,
-      pin,
-      actif: true
-    };
-    db.magasins.forEach(m => { if (m.comm === oldName) m.comm = name; });
-  } else {
-    db.users.push({
-      name,
-      role: 'MEMBRE',
-      statutEmbauche,
-      butEmbauche,
-      referent,
-      actif: true,
-      pin
-    });
-  }
-  save(); syncReferentSelects(); resetMemberForm(); render();
-});
-
-function openClientModal(id = '') {
-  syncReferentSelects();
-  const refs = getReferents().map(u => u.name);
-  const m = db.magasins.find(x => x.id === id);
-  const st = normalizeStatut(m?.statut);
-  document.getElementById('modal-title').textContent = m ? 'Fiche client — ' + m.nom : 'Nouvelle fiche client';
-  document.getElementById('m-id').value = m ? m.id : '';
-  document.getElementById('m-nom').value = m ? m.nom : '';
-  document.getElementById('m-contact').value = m ? m.contact : '';
-  document.getElementById('m-ville').value = m ? m.ville : '';
-  document.getElementById('m-reseau').value = m ? m.reseau : 'Biocoop';
-  const defaultComm = refs.includes(m?.comm) ? m.comm : (refs.includes(me?.name) ? me.name : (refs[0] || 'Hélène MARIONNEAU'));
-  document.getElementById('m-comm').value = defaultComm;
-  document.getElementById('m-statut').value = st;
-  document.getElementById('m-date-contact').value = m ? m.dateContact : TODAY;
-  document.getElementById('m-date-relance-prevue').value = m ? m.dateRelancePrevue : '';
-  document.getElementById('m-date-relance-faite').value = m ? m.dateRelanceFaite : '';
-  document.getElementById('m-tarif').value = m ? m.tarif : 24.0;
-  document.getElementById('m-commentaire').value = m ? m.commentaire : '';
-  document.getElementById('m-new-note').value = '';
-
-  const notes = Array.isArray(m?.notes) ? m.notes : [];
-  document.getElementById('m-notes-list').innerHTML = notes.length
-    ? notes.slice().reverse().map(n => '<div class="note-item"><div class="note-meta"><strong>' + esc(n.auteur) + '</strong> — ' + esc(n.date) + '</div><div>' + esc(n.texte) + '</div></div>').join('')
-    : '<div style="font-size:12.5px;color:var(--muted);">Aucun écrit enregistré pour l’instant.</div>';
-
-  document.getElementById('client-modal').style.display = 'flex';
-}
-function closeClientModal() { document.getElementById('client-modal').style.display = 'none'; }
-
-document.getElementById('client-form').addEventListener('submit', e => {
-  e.preventDefault();
-  const id = document.getElementById('m-id').value || ('c_' + Date.now());
-  const existingIdx = db.magasins.findIndex(x => x.id === id);
-  const notes = existingIdx >= 0 && Array.isArray(db.magasins[existingIdx].notes) ? db.magasins[existingIdx].notes.slice() : [];
-  const newNoteText = document.getElementById('m-new-note').value.trim();
-  if (newNoteText) {
-    notes.push({ date: TODAY, auteur: me?.name || 'Équipe', texte: newNoteText });
-  }
-  const record = {
-    id,
-    nom: document.getElementById('m-nom').value.trim(),
-    contact: document.getElementById('m-contact').value.trim(),
-    ville: document.getElementById('m-ville').value.trim(),
-    reseau: document.getElementById('m-reseau').value.trim() || 'Autre',
-    comm: document.getElementById('m-comm').value,
-    statut: document.getElementById('m-statut').value,
-    dateContact: document.getElementById('m-date-contact').value,
-    dateRelancePrevue: document.getElementById('m-date-relance-prevue').value,
-    dateRelanceFaite: document.getElementById('m-date-relance-faite').value,
-    tarif: parseFloat(document.getElementById('m-tarif').value) || 24.0,
-    commentaire: document.getElementById('m-commentaire').value.trim(),
-    notes
-  };
-  if (existingIdx >= 0) db.magasins[existingIdx] = record;
-  else db.magasins.unshift(record);
-  save(); closeClientModal(); render();
-});
-
-function openProductModal(idx = -1) {
-  if (me?.role !== 'PDG') return;
-  const p = idx >= 0 ? db.produits[idx] : null;
-  document.getElementById('prod-modal-title').textContent = p ? 'Fiche produit — ' + p.nom : 'Nouveau produit (PDG)';
-  document.getElementById('p-idx').value = idx;
-  document.getElementById('p-nom').value = p ? p.nom : '';
-  document.getElementById('p-gamme').value = p ? p.gamme : 'Bio';
-  document.getElementById('p-stock').value = p ? p.stock : 0;
-  document.getElementById('p-revient').value = p ? (Number(p.revient) || 0).toFixed(2) : '0.00';
-  document.getElementById('p-revente').value = p ? (Number(p.revente ?? p.revient) || 0).toFixed(2) : '0.00';
-  updateProdMargin();
-  document.getElementById('product-modal').style.display = 'flex';
-}
-function closeProductModal() { document.getElementById('product-modal').style.display = 'none'; }
-function updateProdMargin() {
-  const rev = parseFloat(document.getElementById('p-revient').value) || 0;
-  const vente = parseFloat(document.getElementById('p-revente').value) || 0;
-  const marge = vente - rev;
-  const pct = vente > 0 ? (marge / vente) * 100 : 0;
-  document.getElementById('p-margin-preview').textContent =
-    'Marge HT : ' + marge.toFixed(2) + ' € (' + pct.toFixed(1) + ' %)';
-}
-document.getElementById('product-form').addEventListener('submit', e => {
-  e.preventDefault();
-  if (me?.role !== 'PDG') return;
-  const idx = parseInt(document.getElementById('p-idx').value, 10);
-  const item = {
-    nom: document.getElementById('p-nom').value.trim(),
-    gamme: document.getElementById('p-gamme').value,
-    stock: Math.max(0, parseInt(document.getElementById('p-stock').value, 10) || 0),
-    revient: Math.max(0, parseFloat(document.getElementById('p-revient').value) || 0),
-    revente: Math.max(0, parseFloat(document.getElementById('p-revente').value) || 0)
-  };
-  if (idx >= 0 && db.produits[idx]) db.produits[idx] = item;
-  else db.produits.push(item);
-  save(); closeProductModal(); render();
-});
-
-function openStatusModal(id, statut) {
-  const m = db.magasins.find(x => x.id === id); if (!m) return;
-  document.getElementById('s-id').value = id;
-  document.getElementById('s-statut').value = statut;
-  document.getElementById('status-modal-title').textContent = 'Passer "' + m.nom + '" en ' + statut;
-  document.getElementById('s-commentaire').value = m.commentaire || '';
-  document.getElementById('status-modal').style.display = 'flex';
-}
-function closeStatusModal() { document.getElementById('status-modal').style.display = 'none'; }
-function confirmStatusChange() {
-  const id = document.getElementById('s-id').value;
-  const statut = document.getElementById('s-statut').value;
-  const commentaire = document.getElementById('s-commentaire').value.trim();
-  if (!commentaire) { alert('Merci de saisir un commentaire pour la reprise par l’équipe.'); return; }
-  const m = db.magasins.find(x => x.id === id); if (!m) return;
-  m.statut = statut;
-  m.commentaire = commentaire;
-  m.notes = Array.isArray(m.notes) ? m.notes : [];
-  m.notes.push({ date: TODAY, auteur: me?.name || 'Équipe', texte: 'Statut → ' + statut + ' : ' + commentaire });
-  save(); closeStatusModal(); render();
-}
-
-function markRelanceFaite(id) {
-  const m = db.magasins.find(x => x.id === id); if (!m) return;
-  m.dateRelanceFaite = TODAY;
-  m.dateRelancePrevue = '';
-  m.notes = Array.isArray(m.notes) ? m.notes : [];
-  m.notes.push({ date: TODAY, auteur: me?.name || 'Équipe', texte: 'Relance effectuée.' });
-  save(); render();
-}
-
-function adj(i, d) { if (me?.role !== 'PDG') return; db.produits[i].stock = Math.max(0, db.produits[i].stock + d); save(); render(); }
-
-function exportCSV() {
-  const headers = ['Agence','Contact','Ville','Reseau','Commercial','DateContact','DateRelancePrevue','DateRelanceFaite','Statut','Commentaire','TarifHT'];
-  const rows = db.magasins.map(m => [m.nom,m.contact,m.ville,m.reseau,m.comm,m.dateContact,m.dateRelancePrevue,m.dateRelanceFaite,normalizeStatut(m.statut),m.commentaire,m.tarif]
-    .map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'));
-  const blob = new Blob([headers.join(';') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'france-konjac-crm.csv';
-  a.click();
-}
-
-function importCSV(ev) {
-  const file = ev.target.files?.[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const lines = reader.result.split(/\r?\n/).filter(Boolean);
-    const sep = lines[0]?.includes(';') ? ';' : ',';
-    const imported = [];
-    for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
-      if (!cols[0]) continue;
-      imported.push({
-        id: 'imp_' + Date.now() + '_' + i,
-        nom: cols[0], contact: cols[1] || '', ville: cols[2] || '', reseau: cols[3] || 'Autre',
-        comm: getReferents().some(u => u.name === cols[4]) ? cols[4] : 'Hélène MARIONNEAU',
-        dateContact: cols[5] || TODAY,
-        dateRelancePrevue: cols[6] || '', dateRelanceFaite: cols[7] || '',
-        statut: normalizeStatut(cols[8]), commentaire: cols[9] || '',
-        tarif: parseFloat(cols[10]) || 24.0, notes: []
-      });
-    }
-    if (imported.length) { db.magasins = imported.concat(db.magasins); save(); render(); alert(imported.length + ' fiches importées.'); }
-  };
-  reader.readAsText(file);
-  ev.target.value = '';
-}
-
-function getFilteredClients() {
-  const comm = document.getElementById('f-comm')?.value || '';
-  const statut = document.getElementById('f-statut')?.value || '';
-  const rel = document.getElementById('f-relance')?.value || '';
-  const q = (document.getElementById('f-search')?.value || '').toLowerCase().trim();
-  return db.magasins.filter(m => {
-    const st = normalizeStatut(m.statut);
-    if (comm && m.comm !== comm) return false;
-    if (statut && st !== statut) return false;
-    if (rel === 'due' && (!m.dateRelancePrevue || m.dateRelancePrevue > TODAY)) return false;
-    if (rel === 'done' && !m.dateRelanceFaite) return false;
-    if (q) {
-      const notesTxt = (m.notes || []).map(n => n.texte).join(' ');
-      const hay = [m.nom, m.contact, m.ville, m.reseau, m.comm, m.commentaire, notesTxt].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-}
-
-function mkChart(id, cfg) {
-  const el = document.getElementById(id); if (!el || typeof Chart === 'undefined') return;
-  if (charts[id]) charts[id].destroy();
-  charts[id] = new Chart(el, cfg);
-}
-
-function drawProspectionCharts() {
-  if (!isLead()) return;
-  const ym = TODAY.slice(0, 7);
-  const yr = TODAY.slice(0, 4);
-  const names = db.users.map(u => u.name);
-  const monthCounts = names.map(n => db.magasins.filter(m => m.comm === n && (m.dateContact || '').startsWith(ym)).length);
-  const yearCounts = names.map(n => db.magasins.filter(m => m.comm === n && (m.dateContact || '').startsWith(yr)).length);
-  const palette = ['#081B38', '#7DA663', '#EA580C', '#8B151A', '#2563EB', '#0D9488'];
-  const cfgM = {
-    type: 'pie',
-    data: { labels: names, datasets: [{ data: monthCounts, backgroundColor: names.map((_, i) => palette[i % palette.length]) }] },
-    options: { responsive: true, maintainAspectRatio: false }
-  };
-  const cfgY = {
-    type: 'pie',
-    data: { labels: names, datasets: [{ data: yearCounts, backgroundColor: names.map((_, i) => palette[i % palette.length]) }] },
-    options: { responsive: true, maintainAspectRatio: false }
-  };
-  mkChart('c-prosp-month', cfgM);
-  mkChart('c-prosp-year', cfgY);
-  if (document.getElementById('tab-equipe').style.display !== 'none') {
-    mkChart('c-comm-month', { ...cfgM, data: { ...cfgM.data, datasets: cfgM.data.datasets.map(d => ({ ...d })) } });
-    mkChart('c-comm-year', { ...cfgY, data: { ...cfgY.data, datasets: cfgY.data.datasets.map(d => ({ ...d })) } });
-  }
-}
-
-function drawEquipe() {
-  drawProspectionCharts();
-  const comms = db.users.map(u => u.name);
-  mkChart('c-comm-orders', {
-    type: 'bar',
-    data: { labels: comms, datasets: [
-      { label: 'Actifs (vert)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'Client actif').length), backgroundColor: '#16A34A' },
-      { label: 'En attente (orange)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'En attente de décision').length), backgroundColor: '#EA580C' },
-      { label: 'Refus (rouge)', data: comms.map(c => db.magasins.filter(m => m.comm === c && normalizeStatut(m.statut) === 'Refus').length), backgroundColor: '#DC2626' }
-    ]},
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-  mkChart('c-comm-relances', {
-    type: 'bar',
-    data: { labels: comms, datasets: [
-      { label: 'Relances prévues', data: comms.map(c => db.magasins.filter(m => m.comm === c && m.dateRelancePrevue).length), backgroundColor: '#081B38' },
-      { label: 'Relances faites', data: comms.map(c => db.magasins.filter(m => m.comm === c && m.dateRelanceFaite).length), backgroundColor: '#7DA663' }
-    ]},
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function drawEnvois() {
-  mkChart('c-envois-line', { type: 'line', data: { labels: ['Juil','Août','Sept','Oct','Nov','Déc'], datasets: [{ label: 'Colis expédiés', data: [210,265,305,390,440,520], borderColor: '#081B38', backgroundColor: 'rgba(125,166,99,0.2)', fill: true }] }, options: { responsive: true, maintainAspectRatio: false } });
-  const map = {}; db.envois.forEach(e => map[e.dest] = (map[e.dest] || 0) + e.colis);
-  mkChart('c-envois-pie', { type: 'pie', data: { labels: Object.keys(map), datasets: [{ data: Object.values(map), backgroundColor: ['#081B38','#8B151A','#7DA663'] }] }, options: { responsive: true, maintainAspectRatio: false } });
-}
-
-function drawRapports() {
-  mkChart('c-evo', { type: 'line', data: { labels: ['Juil','Août','Sept','Oct','Nov','Déc'], datasets: [{ label: 'Adhésions', data: [4,7,12,19,28,36], borderColor: '#7DA663' }, { label: 'Appels', data: [22,34,48,62,79,94], borderColor: '#081B38' }] }, options: { responsive: true, maintainAspectRatio: false } });
-  const st = {}; db.magasins.forEach(m => { const k = normalizeStatut(m.statut); st[k] = (st[k] || 0) + 1; });
-  mkChart('c-stat', { type: 'pie', data: { labels: Object.keys(st), datasets: [{ data: Object.values(st), backgroundColor: ['#16A34A','#EA580C','#DC2626','#64748B','#111827'] }] }, options: { responsive: true, maintainAspectRatio: false } });
-  const rs = {}; db.magasins.forEach(m => rs[m.reseau] = (rs[m.reseau] || 0) + 1);
-  mkChart('c-res', { type: 'pie', data: { labels: Object.keys(rs), datasets: [{ data: Object.values(rs), backgroundColor: ['#081B38','#7DA663','#8B151A'] }] }, options: { responsive: true, maintainAspectRatio: false } });
-  mkChart('c-stock', { type: 'bar', data: { labels: db.produits.map(p => p.nom.split(' ')[0] + ' ' + p.gamme[0]), datasets: [{ label: 'Stock', data: db.produits.map(p => p.stock), backgroundColor: '#081B38' }] }, options: { responsive: true, maintainAspectRatio: false } });
-}
-
-function render() {
-  const isPdg = me?.role === 'PDG';
-  const lead = isLead();
-  const totalStock = db.produits.reduce((s, p) => s + p.stock, 0);
-  const ca = db.envois.reduce((s, e) => s + e.colis * e.pv, 0);
-  const actifs = db.magasins.filter(m => normalizeStatut(m.statut) === 'Client actif').length;
-  const attentes = db.magasins.filter(m => normalizeStatut(m.statut) === 'En attente de décision').length;
-  const refus = db.magasins.filter(m => normalizeStatut(m.statut) === 'Refus').length;
-  const relancesDues = db.magasins.filter(m => m.dateRelancePrevue && m.dateRelancePrevue <= TODAY);
-
-  document.getElementById('kpis').innerHTML =
-    '<div class="card"><div>Clients</div><div style="font-size:24px;font-weight:800;">' + db.magasins.length + '</div></div>'
-    + '<div class="card"><div><span class="dot dot-green"></span> Actifs</div><div style="font-size:24px;font-weight:800;color:#16A34A;">' + actifs + '</div></div>'
-    + '<div class="card"><div><span class="dot dot-orange"></span> En attente</div><div style="font-size:24px;font-weight:800;color:#EA580C;">' + attentes + '</div></div>'
-    + '<div class="card"><div><span class="dot dot-red"></span> Refus</div><div style="font-size:24px;font-weight:800;color:#DC2626;">' + refus + '</div></div>'
-    + '<div class="card"><div>Relances à faire</div><div style="font-size:24px;font-weight:800;color:#8B151A;">' + relancesDues.length + '</div></div>'
-    + '<div class="card"><div>Stock fini</div><div style="font-size:24px;font-weight:800;">' + totalStock + ' colis</div></div>'
-    + (isPdg ? '<div class="card"><div>CA expédié HT</div><div style="font-size:24px;font-weight:800;">' + ca.toFixed(0) + ' €</div></div>' : '');
-
-  document.getElementById('due-list').innerHTML = relancesDues.length
-    ? relancesDues.map(m => '<div style="padding:4px 0;"><span class="dot ' + dotClass(m.statut) + '"></span> <button class="client-link" onclick="openClientModal(\'' + m.id + '\')">' + esc(m.nom) + '</button> — prévue le <span class="due">' + esc(m.dateRelancePrevue) + '</span> — ' + esc(m.commentaire) + '</div>').join('')
-    : 'Aucune relance en retard ou prévue aujourd’hui.';
-
-  document.getElementById('cross').innerHTML = db.produits.map(p => '<div>' + p.nom + ' (' + p.gamme + ') : <strong>' + p.stock + ' colis</strong></div>').join('');
-
-  const filtered = getFilteredClients();
-  document.getElementById('crm-body').innerHTML = filtered.map(m => {
-    const st = normalizeStatut(m.statut);
-    const isDue = m.dateRelancePrevue && m.dateRelancePrevue <= TODAY;
-    const lastNote = Array.isArray(m.notes) && m.notes.length ? m.notes[m.notes.length - 1] : null;
-    return '<tr>'
-      + '<td><span class="status-cell"><span class="dot ' + dotClass(st) + '"></span>' + esc(st) + '</span></td>'
-      + '<td><button class="client-link" onclick="openClientModal(\'' + m.id + '\')">' + esc(m.nom) + '</button><br><span style="color:var(--muted);">' + esc(m.contact || '—') + ' · ' + esc(m.ville) + '</span></td>'
-      + '<td>' + esc(m.comm) + '</td>'
-      + '<td>Contact : ' + esc(m.dateContact || '—') + '<br>Relance prévue : <span class="' + (isDue ? 'due' : '') + '">' + esc(m.dateRelancePrevue || '—') + '</span><br>Relance faite : ' + esc(m.dateRelanceFaite || '—') + '</td>'
-      + '<td style="max-width:250px;">' + esc(m.commentaire || '—') + (lastNote ? '<br><span style="font-size:11px;color:var(--muted);">Dernier écrit (' + esc(lastNote.auteur) + ', ' + esc(lastNote.date) + ') : ' + esc(lastNote.texte) + '</span>' : '') + '</td>'
-      + '<td class="lead-only" style="display:' + (lead ? 'table-cell' : 'none') + '">' + (Number(m.tarif) || 0).toFixed(2) + ' €</td>'
-      + '<td><div class="row-actions">'
-        + '<button class="btn btn-sm btn-primary" onclick="openClientModal(\'' + m.id + '\')">Ouvrir fiche</button>'
-        + (m.dateRelancePrevue ? '<button class="btn btn-sm btn-konjac" onclick="markRelanceFaite(\'' + m.id + '\')">Relance faite</button>' : '')
-        + '<button class="btn btn-sm btn-warn" onclick="openStatusModal(\'' + m.id + '\',\'Désactivé\')">Désactiver</button>'
-        + '<button class="btn btn-sm btn-danger" onclick="openStatusModal(\'' + m.id + '\',\'Indésirable\')">Indésirable</button>'
-      + '</div></td>'
-      + '</tr>';
-  }).join('') || '<tr><td colspan="7">Aucune fiche ne correspond aux filtres.</td></tr>';
-
-  document.getElementById('comm-body').innerHTML = db.users.map(u => {
-    const c = u.name;
-    const list = db.magasins.filter(m => m.comm === c);
-    return '<tr>'
-      + '<td><strong>' + esc(c) + '</strong></td>'
-      + '<td>' + esc(u.statutEmbauche || u.role) + ' · ' + esc(u.butEmbauche || '—') + '</td>'
-      + '<td>' + list.length + '</td>'
-      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Client actif').length + '</td>'
-      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'En attente de décision').length + '</td>'
-      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Refus').length + '</td>'
-      + '<td>' + list.filter(m => m.dateRelancePrevue).length + '</td>'
-      + '<td>' + list.filter(m => m.dateRelanceFaite).length + '</td>'
-      + '<td>' + list.filter(m => normalizeStatut(m.statut) === 'Désactivé' || normalizeStatut(m.statut) === 'Indésirable').length + '</td>'
-      + '</tr>';
-  }).join('');
-
-  document.getElementById('stock-body').innerHTML = db.produits.map((p, i) => {
-    const rev = Number(p.revient) || 0;
-    const vente = Number(p.revente ?? p.revient) || 0;
-    const marge = vente - rev;
-    return '<tr>'
-      + '<td>' + (isPdg ? '<button class="client-link" onclick="openProductModal(' + i + ')">' + esc(p.nom) + '</button>' : esc(p.nom)) + '</td>'
-      + '<td>' + esc(p.gamme) + '</td>'
-      + '<td>' + p.stock + '</td>'
-      + '<td class="lead-only" style="display:' + (lead ? 'table-cell' : 'none') + '">' + rev.toFixed(2) + ' €</td>'
-      + '<td class="lead-only" style="display:' + (lead ? 'table-cell' : 'none') + '">' + vente.toFixed(2) + ' €</td>'
-      + '<td class="lead-only" style="display:' + (lead ? 'table-cell' : 'none') + '">' + marge.toFixed(2) + ' €</td>'
-      + '<td class="pdg-only" style="display:' + (isPdg ? 'table-cell' : 'none') + '"><div class="row-actions"><button class="btn btn-sm btn-primary" onclick="openProductModal(' + i + ')">Fiche produit</button><button class="btn btn-sm" onclick="adj(' + i + ',-10)">-10</button><button class="btn btn-sm btn-konjac" onclick="adj(' + i + ',20)">+20</button></div></td>'
-      + '</tr>';
-  }).join('');
-
-  document.getElementById('admin-tarifs').innerHTML = db.produits.map(p => {
-    const rev = Number(p.revient) || 0;
-    const vente = Number(p.revente ?? p.revient) || 0;
-    return '<tr><td>' + esc(p.nom) + '</td><td>' + esc(p.gamme) + '</td><td>' + rev.toFixed(2) + ' €</td><td>' + vente.toFixed(2) + ' €</td><td>' + (vente - rev).toFixed(2) + ' €</td></tr>';
-  }).join('');
-
-  document.getElementById('envois-body').innerHTML = db.envois.map(e => '<tr><td>' + e.date + '</td><td>' + e.dest + '</td><td>' + e.colis + '</td><td>' + e.pv.toFixed(2) + ' €</td><td>' + (e.colis * e.pv).toFixed(0) + ' €</td></tr>').join('');
-  document.getElementById('admin-users').innerHTML = db.users.map((u, i) => {
-    const actif = u.actif !== false;
-    return '<tr>'
-      + '<td><strong>' + esc(u.name) + '</strong></td>'
-      + '<td>' + esc(u.statutEmbauche || u.role) + '</td>'
-      + '<td>' + esc(u.butEmbauche || '—') + '</td>'
-      + '<td>' + (u.referent !== false ? 'Oui' : 'Non') + '</td>'
-      + '<td><code>' + esc(u.pin) + '</code></td>'
-      + '<td>' + (actif ? '<span class="dot dot-green"></span> Actif' : '<span class="dot dot-red"></span> Désactivé') + '</td>'
-      + '<td><div class="row-actions">'
-        + '<button class="btn btn-sm" onclick="editMember(' + i + ')">Modifier / PIN</button>'
-        + (u.role !== 'PDG' ? '<button class="btn btn-sm" onclick="reassignMemberClients(' + i + ')">Réaffecter clients</button>' : '')
-        + (u.role !== 'PDG' ? '<button class="btn btn-sm ' + (actif ? 'btn-danger' : 'btn-konjac') + '" onclick="toggleMemberActive(' + i + ')">' + (actif ? 'Désactiver' : 'Réactiver') + '</button>' : '')
-      + '</div></td>'
-      + '</tr>';
-  }).join('');
-
-  if (lead && document.getElementById('tab-dash').style.display !== 'none') drawProspectionCharts();
-  if (isPdg) drawEnvois();
-  if (lead && document.getElementById('tab-equipe').style.display !== 'none') drawEquipe();
-}
-</script>
-</body>
-</html>
+  const u = db.users[idx];
+  document.getElementById('mem-idx').value = String(idx);
+  document
