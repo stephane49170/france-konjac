@@ -66,8 +66,6 @@
   </style>
 </head>
 <body>
-<datalist id="clients-suggestions"></datalist>
-
 <section id="auth-screen">
   <div class="auth-card">
     <h1 style="margin:0 0 6px;color:var(--navy);">France Konjac</h1>
@@ -189,19 +187,18 @@
         </div>
       </section>
 
-      <!-- Volumes, Promesses & Ventes (Nhung & Hélène uniquement) -->
+      <!-- ONGLET : Volumes, Promesses & Ventes (Nhung & Hélène uniquement) -->
       <section id="tab-volumes" class="panel lead-only" style="display:none;">
+        <datalist id="clients-datalist"></datalist>
+
         <div class="card">
-          <strong>Saisie manuelle des volumes de vente (colis) — écriture libre acheteur</strong>
+          <strong>Saisie manuelle des volumes de vente (colis) — Nhung &amp; Hélène</strong>
           <form id="volume-form" style="margin-top:10px;">
             <div class="form-grid">
               <div><label>Mois de vente *</label><input id="v-mois" type="month" required /></div>
-              <div>
-                <label>Acheteur / Client (écriture libre) *</label>
-                <input id="v-client" type="text" list="clients-suggestions" required placeholder="Centrale Biocoop, Super U Bécon, particulier..." />
-              </div>
+              <div><label>Client / Acheteur (écriture libre) *</label><input id="v-client" list="clients-datalist" required placeholder="Ex: Centrale Biocoop, Super U Bécon, Particulier..." /></div>
               <div><label>Produit *</label><select id="v-produit" required></select></div>
-              <div><label>Volume vendu (colis) *</label><input id="v-qte" type="number" min="1" step="1" required placeholder="Ex: 20" /></div>
+              <div><label>Volume (colis) *</label><input id="v-qte" type="number" min="1" step="1" required placeholder="Ex: 20" /></div>
             </div>
             <div style="margin-top:12px;">
               <button type="submit" class="btn btn-sm btn-konjac">+ Enregistrer la vente</button>
@@ -210,17 +207,14 @@
         </div>
 
         <div class="card">
-          <strong>Saisie manuelle des promesses de vente (suivi objectifs commerciaux &amp; Hélène)</strong>
+          <strong>Saisie manuelle des promesses de vente (objectifs prospects / commerciaux)</strong>
           <form id="promise-form" style="margin-top:10px;">
             <div class="form-grid">
-              <div><label>Mois de la promesse *</label><input id="pr-mois" type="month" required /></div>
-              <div>
-                <label>Prospect / Acheteur (écriture libre) *</label>
-                <input id="pr-client" type="text" list="clients-suggestions" required placeholder="Ex: Centrale Biocoop, Super U Bécon..." />
-              </div>
+              <div><label>Mois visé *</label><input id="pr-mois" type="month" required /></div>
+              <div><label>Client / Prospect (écriture libre) *</label><input id="pr-client" list="clients-datalist" required placeholder="Ex: Centrale Biocoop, Super U Bécon..." /></div>
               <div><label>Produit *</label><select id="pr-produit" required></select></div>
-              <div><label>Commercial / Responsable *</label><select id="pr-comm" required></select></div>
-              <div><label>Volume promis (colis) *</label><input id="pr-qte" type="number" min="1" step="1" required placeholder="Ex: 30" /></div>
+              <div><label>Commercial concerné *</label><select id="pr-comm" required></select></div>
+              <div><label>Volume promis (colis) *</label><input id="pr-qte" type="number" min="1" step="1" required placeholder="Ex: 35" /></div>
             </div>
             <div style="margin-top:12px;">
               <button type="submit" class="btn btn-sm btn-primary">+ Enregistrer la promesse</button>
@@ -236,14 +230,8 @@
         </div>
 
         <div class="card">
-          <strong id="v-chart-双-title">Double courbe annuelle — Promesses vs Ventes (tous clients confondus)</strong>
-          <div class="chart-box"><canvas id="c-promesses-ventes"></canvas></div>
-          <div class="table-wrap" style="margin-top:12px;">
-            <table>
-              <thead><tr><th>Mois</th><th>Promesses (colis)</th><th>Ventes (colis)</th><th>Réalisation</th></tr></thead>
-              <tbody id="prom-vs-ventes-body"></tbody>
-            </table>
-          </div>
+          <strong id="v-chart-double-title">Double courbe annuelle — Promesses de vente vs Ventes réelles (colis / mois)</strong>
+          <div class="chart-box"><canvas id="c-prom-sales-double"></canvas></div>
         </div>
 
         <div class="charts">
@@ -274,10 +262,20 @@
         </div>
 
         <div class="card">
-          <strong>Volume de chaque produit par acheteur / client (attraits commerciaux)</strong>
+          <strong>Réalisation des promesses par commercial (mois &amp; cumul annuel)</strong>
           <div class="table-wrap" style="margin-top:10px;">
             <table>
-              <thead><tr><th>Acheteur / Client</th><th>Produit</th><th>Volume du mois</th><th>Cumul annuel</th></tr></thead>
+              <thead><tr><th>Commercial</th><th>Promis (mois)</th><th>Réalisé (mois)</th><th>Promis (année)</th><th>Réalisé (année)</th></tr></thead>
+              <tbody id="prom-comm-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Volume de chaque produit par client (attraits commerciaux)</strong>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead><tr><th>Client</th><th>Produit</th><th>Volume du mois</th><th>Cumul annuel</th></tr></thead>
               <tbody id="vol-client-prod-body"></tbody>
             </table>
           </div>
@@ -288,7 +286,7 @@
             <strong>Historique des saisies de ventes</strong>
             <div class="table-wrap" style="margin-top:10px;">
               <table>
-                <thead><tr><th>Mois</th><th>Acheteur</th><th>Produit</th><th>Colis</th><th>Action</th></tr></thead>
+                <thead><tr><th>Mois</th><th>Client</th><th>Produit</th><th>Colis</th><th>Action</th></tr></thead>
                 <tbody id="vol-history-body"></tbody>
               </table>
             </div>
@@ -297,7 +295,7 @@
             <strong>Historique des promesses de vente</strong>
             <div class="table-wrap" style="margin-top:10px;">
               <table>
-                <thead><tr><th>Mois</th><th>Acheteur</th><th>Produit</th><th>Commercial</th><th>Colis</th><th>Action</th></tr></thead>
+                <thead><tr><th>Mois</th><th>Client</th><th>Produit</th><th>Commercial</th><th>Colis</th><th>Action</th></tr></thead>
                 <tbody id="prom-history-body"></tbody>
               </table>
             </div>
@@ -563,4 +561,496 @@ const KEY = 'fk_crm_gh_v8';
 const TODAY = new Date().toISOString().slice(0, 10);
 const CURRENT_MONTH = TODAY.slice(0, 7);
 const CURRENT_YEAR = TODAY.slice(0, 4);
-const MONTHS_FR = ['Janv','Févr','Mars','Avr','Mai','Juin','Juil','Août','Sept','Oct
+const MONTHS_FR = ['Janv','Févr','Mars','Avr','Mai','Juin','Juil','Août','Sept','Oct','Nov','Déc'];
+const PALETTE = ['#081B38','#7DA663','#EA580C','#8B151A','#2563EB','#0D9488','#9333EA','#CA8A04','#DB2777','#475569'];
+
+const DEF = {
+  users: [
+    { name: 'Nhung N’Guyen Déroche', role: 'PDG', statutEmbauche: 'Direction', butEmbauche: 'Direction', referent: true, actif: true, pin: '2026' },
+    { name: 'Hélène MARIONNEAU', role: 'COMMERCIAL', statutEmbauche: 'Responsable commerciale', butEmbauche: 'Direction commerciale', referent: true, actif: true, pin: '1405' }
+  ],
+  magasins: [
+    {
+      id: 'c1', nom: 'Biocoop Angers Verneau', contact: 'Sophie Laurent (Gérante)', ville: 'Angers (49)', reseau: 'Biocoop',
+      comm: 'Hélène MARIONNEAU', dateContact: '2026-12-12', dateRelancePrevue: '2026-12-22', dateRelanceFaite: '2026-12-14',
+      statut: 'Client actif', commentaire: 'Accord 30 colis Spaghetti & Riz Bio.', tarif: 24.5,
+      notes: [{ date: '2026-12-14', auteur: 'Hélène MARIONNEAU', texte: 'Relance faite : accord confirmé pour la prochaine tournée.' }]
+    },
+    {
+      id: 'c2', nom: 'Biocoop Nantes Centre', contact: 'Marc Moreau (Acheteur)', ville: 'Nantes (44)', reseau: 'Biocoop',
+      comm: 'Hélène MARIONNEAU', dateContact: '2026-12-10', dateRelancePrevue: '2026-12-18', dateRelanceFaite: '',
+      statut: 'En attente de décision', commentaire: 'Attente validation centrale régionale.', tarif: 24.0,
+      notes: [{ date: '2026-12-10', auteur: 'Hélène MARIONNEAU', texte: 'Devis envoyé, décision attendue après réunion acheteurs.' }]
+    },
+    {
+      id: 'c3', nom: 'Biodis Lyon Confluence', contact: 'Claire Bernard', ville: 'Lyon (69)', reseau: 'Biodis',
+      comm: 'Hélène MARIONNEAU', dateContact: '2026-12-05', dateRelancePrevue: '', dateRelanceFaite: '2026-12-11',
+      statut: 'Refus', commentaire: 'Refus de travailler ensemble sur la gamme actuelle.', tarif: 22.8,
+      notes: [{ date: '2026-12-11', auteur: 'Hélène MARIONNEAU', texte: 'Refus confirmé par téléphone : ne pas relancer avant révision tarifaire.' }]
+    }
+  ],
+  produits: [
+    { nom: 'Spaghetti Konjac', gamme: 'Normal', stock: 420, revient: 14.2, revente: 24.5 },
+    { nom: 'Spaghetti Konjac', gamme: 'Bio', stock: 310, revient: 16.8, revente: 27.9 },
+    { nom: 'Riz Konjac', gamme: 'Normal', stock: 285, revient: 13.9, revente: 24.0 },
+    { nom: 'Riz Konjac', gamme: 'Bio', stock: 95, revient: 16.4, revente: 27.5 },
+    { nom: 'Perles Konjac', gamme: 'Normal', stock: 190, revient: 14.5, revente: 24.8 },
+    { nom: 'Perles Konjac', gamme: 'Bio', stock: 70, revient: 17.1, revente: 28.2 },
+    { nom: 'Tagliatelles Konjac', gamme: 'Normal', stock: 240, revient: 14.6, revente: 24.9 },
+    { nom: 'Tagliatelles Konjac', gamme: 'Bio', stock: 165, revient: 17.2, revente: 28.4 }
+  ],
+  envois: [
+    { date: '2026-09-14', dest: 'Centrale Biocoop Ouest', colis: 140, pv: 24.5 },
+    { date: '2026-10-20', dest: 'Centrale Biocoop Ouest', colis: 190, pv: 24.0 },
+    { date: '2026-11-12', dest: 'Plateforme Biodis Sud', colis: 110, pv: 22.8 }
+  ],
+  ventesVolumes: [
+    { id: 'v1', mois: '2026-10', client: 'Centrale Biocoop Ouest', produit: 'Spaghetti Konjac (Bio)', qte: 25, auteur: 'Hélène MARIONNEAU' },
+    { id: 'v2', mois: '2026-11', client: 'Super U Bécon', produit: 'Riz Konjac (Bio)', qte: 18, auteur: 'Hélène MARIONNEAU' },
+    { id: 'v3', mois: '2026-12', client: 'Centrale Biocoop Ouest', produit: 'Spaghetti Konjac (Bio)', qte: 20, auteur: 'Hélène MARIONNEAU' },
+    { id: 'v4', mois: '2026-12', client: 'Super U Bécon', produit: 'Riz Konjac (Bio)', qte: 10, auteur: 'Hélène MARIONNEAU' },
+    { id: 'v5', mois: '2026-12', client: 'Particuliers (vente directe)', produit: 'Tagliatelles Konjac (Normal)', qte: 15, auteur: 'Nhung N’Guyen Déroche' }
+  ],
+  promessesVolumes: [
+    { id: 'pr1', mois: '2026-10', client: 'Centrale Biocoop Ouest', produit: 'Spaghetti Konjac (Bio)', comm: 'Hélène MARIONNEAU', qte: 30, auteur: 'Hélène MARIONNEAU' },
+    { id: 'pr2', mois: '2026-11', client: 'Super U Bécon', produit: 'Riz Konjac (Bio)', comm: 'Hélène MARIONNEAU', qte: 22, auteur: 'Hélène MARIONNEAU' },
+    { id: 'pr3', mois: '2026-12', client: 'Centrale Biocoop Ouest', produit: 'Spaghetti Konjac (Bio)', comm: 'Hélène MARIONNEAU', qte: 35, auteur: 'Hélène MARIONNEAU' },
+    { id: 'pr4', mois: '2026-12', client: 'Biocoop Nantes Centre', produit: 'Tagliatelles Konjac (Normal)', comm: 'Hélène MARIONNEAU', qte: 20, auteur: 'Nhung N’Guyen Déroche' }
+  ]
+};
+
+let db = JSON.parse(localStorage.getItem(KEY) || 'null') || JSON.parse(JSON.stringify(DEF));
+if (!Array.isArray(db.ventesVolumes)) db.ventesVolumes = [];
+if (!Array.isArray(db.promessesVolumes)) db.promessesVolumes = [];
+const helene = db.users.find(u => u.pin === '1405');
+if (helene && (helene.statutEmbauche === 'Salarié' || !helene.statutEmbauche)) {
+  helene.statutEmbauche = 'Responsable commerciale';
+  helene.butEmbauche = 'Direction commerciale';
+}
+
+let me = null;
+let charts = {};
+
+function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+function resetData() {
+  localStorage.removeItem(KEY);
+  db = JSON.parse(JSON.stringify(DEF));
+  alert('Données réinitialisées (comptes actifs : PDG et Hélène - Responsable commerciale).');
+}
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function isLead() { return me?.role === 'PDG' || me?.role === 'COMMERCIAL'; }
+function getReferents() { return db.users.filter(u => u.referent !== false); }
+function getProductLabels() { return db.produits.map(p => p.nom + ' (' + p.gamme + ')'); }
+
+function syncReferentSelects() {
+  const refs = getReferents().map(u => u.name);
+  const fComm = document.getElementById('f-comm');
+  const mComm = document.getElementById('m-comm');
+  const prComm = document.getElementById('pr-comm');
+  const prevFilter = fComm.value;
+  const prevModal = mComm.value;
+  const prevPr = prComm?.value || '';
+  fComm.innerHTML = '<option value="">Tous</option>' + refs.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+  mComm.innerHTML = refs.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+  if (prComm) prComm.innerHTML = refs.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+  if (refs.includes(prevFilter)) fComm.value = prevFilter;
+  if (refs.includes(prevModal)) mComm.value = prevModal;
+  if (prComm && refs.includes(prevPr)) prComm.value = prevPr;
+}
+
+function syncVolumeSelects() {
+  const dl = document.getElementById('clients-datalist');
+  const vProduit = document.getElementById('v-produit');
+  const prProduit = document.getElementById('pr-produit');
+  const vMois = document.getElementById('v-mois');
+  const prMois = document.getElementById('pr-mois');
+  const fMois = document.getElementById('v-filter-mois');
+  const fAnnee = document.getElementById('v-filter-annee');
+  if (!vProduit || !prProduit) return;
+
+  const suggestions = new Set(db.magasins.map(m => m.nom));
+  db.ventesVolumes.forEach(v => { if (v.client) suggestions.add(v.client); });
+  db.promessesVolumes.forEach(p => { if (p.client) suggestions.add(p.client); });
+  if (dl) dl.innerHTML = Array.from(suggestions).map(n => '<option value="' + esc(n) + '"></option>').join('');
+
+  const prodOpts = getProductLabels().map(l => '<option value="' + esc(l) + '">' + esc(l) + '</option>').join('');
+  const prevVP = vProduit.value;
+  const prevPP = prProduit.value;
+  vProduit.innerHTML = prodOpts;
+  prProduit.innerHTML = prodOpts;
+  if (prevVP) vProduit.value = prevVP;
+  if (prevPP) prProduit.value = prevPP;
+
+  if (!vMois.value) vMois.value = CURRENT_MONTH;
+  if (prMois && !prMois.value) prMois.value = CURRENT_MONTH;
+  if (!fMois.value) fMois.value = CURRENT_MONTH;
+
+  const years = new Set([CURRENT_YEAR]);
+  db.ventesVolumes.forEach(v => { if (v.mois) years.add(v.mois.slice(0, 4)); });
+  db.promessesVolumes.forEach(p => { if (p.mois) years.add(p.mois.slice(0, 4)); });
+  const prevY = fAnnee.value || CURRENT_YEAR;
+  fAnnee.innerHTML = Array.from(years).sort().reverse().map(y => '<option value="' + y + '">' + y + '</option>').join('');
+  fAnnee.value = years.has(prevY) ? prevY : CURRENT_YEAR;
+}
+
+function applyRoleVisibility() {
+  const isPdg = me?.role === 'PDG';
+  const lead = isLead();
+  document.querySelectorAll('.pdg-only').forEach(el => {
+    if (el.tagName === 'TH' || el.tagName === 'TD') el.style.display = isPdg ? 'table-cell' : 'none';
+    else el.style.display = isPdg ? (el.classList.contains('btn') ? 'inline-flex' : 'block') : 'none';
+  });
+  document.querySelectorAll('.lead-only').forEach(el => {
+    if (el.tagName === 'TH' || el.tagName === 'TD') el.style.display = lead ? 'table-cell' : 'none';
+    else if (el.classList.contains('charts')) el.style.display = lead ? 'grid' : 'none';
+    else el.style.display = lead ? (el.classList.contains('btn') ? 'inline-flex' : 'block') : 'none';
+  });
+}
+
+function loginPin(pin) {
+  const u = db.users.find(x => x.pin === String(pin).trim() && x.actif !== false);
+  if (!u) { document.getElementById('auth-error').style.display = 'block'; return; }
+  me = u;
+  document.getElementById('auth-error').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'flex';
+  const labelRole = u.statutEmbauche || u.role;
+  document.getElementById('user-label').textContent = 'France Konjac — ' + u.name + ' (' + labelRole + ')';
+  syncReferentSelects();
+  syncVolumeSelects();
+  applyRoleVisibility();
+  showTab('dash');
+  render();
+}
+function logout() { me = null; document.getElementById('pin-input').value = ''; document.getElementById('app-shell').style.display = 'none'; document.getElementById('auth-screen').style.display = 'flex'; }
+document.getElementById('auth-form').addEventListener('submit', e => { e.preventDefault(); loginPin(document.getElementById('pin-input').value); });
+
+function showTab(t) {
+  if ((t === 'envois') && me?.role !== 'PDG') t = 'dash';
+  if ((t === 'equipe' || t === 'rapports' || t === 'admin' || t === 'volumes') && !isLead()) t = 'dash';
+  document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+  document.getElementById('tab-' + t).style.display = 'block';
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+  applyRoleVisibility();
+  if (t === 'dash' && isLead()) drawProspectionCharts();
+  if (t === 'volumes' && isLead()) { syncReferentSelects(); syncVolumeSelects(); renderVolumes(); }
+  if (t === 'rapports' && isLead()) drawRapports();
+  if (t === 'envois' && me?.role === 'PDG') drawEnvois();
+  if (t === 'equipe' && isLead()) drawEquipe();
+}
+
+function dotClass(statut) {
+  if (statut === 'Client actif' || statut === 'Accord de commande') return 'dot-green';
+  if (statut === 'En attente de décision' || statut === 'En attente de commande') return 'dot-orange';
+  if (statut === 'Refus' || statut === 'Refus de commande') return 'dot-red';
+  if (statut === 'Indésirable') return 'dot-black';
+  return 'dot-grey';
+}
+
+function normalizeStatut(statut) {
+  if (statut === 'Accord de commande' || statut === 'Actif') return 'Client actif';
+  if (statut === 'En attente de commande') return 'En attente de décision';
+  if (statut === 'Refus de commande') return 'Refus';
+  return statut || 'En attente de décision';
+}
+
+/* Volumes, Promesses & Ventes */
+document.getElementById('volume-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!isLead()) return;
+  const mois = document.getElementById('v-mois').value;
+  const client = document.getElementById('v-client').value.trim();
+  const produit = document.getElementById('v-produit').value;
+  const qte = parseInt(document.getElementById('v-qte').value, 10) || 0;
+  if (!mois || !client || !produit || qte <= 0) return;
+  db.ventesVolumes.unshift({
+    id: 'v_' + Date.now(),
+    mois,
+    client,
+    produit,
+    qte,
+    auteur: me?.name || 'Direction'
+  });
+  save();
+  document.getElementById('v-qte').value = '';
+  document.getElementById('v-filter-mois').value = mois;
+  syncVolumeSelects();
+  document.getElementById('v-filter-annee').value = mois.slice(0, 4);
+  renderVolumes();
+});
+
+document.getElementById('promise-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!isLead()) return;
+  const mois = document.getElementById('pr-mois').value;
+  const client = document.getElementById('pr-client').value.trim();
+  const produit = document.getElementById('pr-produit').value;
+  const comm = document.getElementById('pr-comm').value;
+  const qte = parseInt(document.getElementById('pr-qte').value, 10) || 0;
+  if (!mois || !client || !produit || !comm || qte <= 0) return;
+  db.promessesVolumes.unshift({
+    id: 'pr_' + Date.now(),
+    mois,
+    client,
+    produit,
+    comm,
+    qte,
+    auteur: me?.name || 'Direction'
+  });
+  save();
+  document.getElementById('pr-qte').value = '';
+  document.getElementById('v-filter-mois').value = mois;
+  syncVolumeSelects();
+  document.getElementById('v-filter-annee').value = mois.slice(0, 4);
+  renderVolumes();
+});
+
+function deleteVolume(id) {
+  if (!isLead()) return;
+  db.ventesVolumes = db.ventesVolumes.filter(v => v.id !== id);
+  save();
+  renderVolumes();
+}
+
+function deletePromise(id) {
+  if (!isLead()) return;
+  db.promessesVolumes = db.promessesVolumes.filter(p => p.id !== id);
+  save();
+  renderVolumes();
+}
+
+function renderVolumes() {
+  if (!isLead()) return;
+  const fMois = document.getElementById('v-filter-mois').value || CURRENT_MONTH;
+  const fAnnee = document.getElementById('v-filter-annee').value || CURRENT_YEAR;
+
+  const ventesMois = db.ventesVolumes.filter(v => v.mois === fMois);
+  const ventesAnnee = db.ventesVolumes.filter(v => (v.mois || '').startsWith(fAnnee));
+  const promMois = db.promessesVolumes.filter(p => p.mois === fMois);
+  const promAnnee = db.promessesVolumes.filter(p => (p.mois || '').startsWith(fAnnee));
+
+  document.getElementById('v-chart-double-title').textContent = 'Double courbe annuelle — Promesses de vente vs Ventes réelles (' + fAnnee + ')';
+  document.getElementById('v-chart-month-title').textContent = 'Courbe mensuelle des ventes — ' + fMois + ' (colis par produit)';
+  document.getElementById('v-chart-year-title').textContent = 'Courbe annuelle des ventes — ' + fAnnee + ' (colis par mois)';
+  document.getElementById('v-pie-client-title').textContent = 'Camembert mensuel par client — ' + fMois + ' (total commandes)';
+
+  const monthlySales = Array(12).fill(0);
+  const monthlyPromises = Array(12).fill(0);
+  ventesAnnee.forEach(v => {
+    const idx = parseInt((v.mois || '').slice(5, 7), 10) - 1;
+    if (idx >= 0 && idx < 12) monthlySales[idx] += v.qte;
+  });
+  promAnnee.forEach(p => {
+    const idx = parseInt((p.mois || '').slice(5, 7), 10) - 1;
+    if (idx >= 0 && idx < 12) monthlyPromises[idx] += p.qte;
+  });
+
+  mkChart('c-prom-sales-double', {
+    type: 'line',
+    data: {
+      labels: MONTHS_FR,
+      datasets: [
+        {
+          label: 'Promesses de vente (colis)',
+          data: monthlyPromises,
+          borderColor: '#EA580C',
+          backgroundColor: 'rgba(234,88,12,0.12)',
+          borderDash: [6, 4],
+          tension: 0.25,
+          fill: false
+        },
+        {
+          label: 'Ventes réelles (colis)',
+          data: monthlySales,
+          borderColor: '#081B38',
+          backgroundColor: 'rgba(125,166,99,0.22)',
+          tension: 0.25,
+          fill: true
+        }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  const labelsProd = getProductLabels();
+  const prodMois = {};
+  const prodAnnee = {};
+  labelsProd.forEach(p => { prodMois[p] = 0; prodAnnee[p] = 0; });
+  ventesMois.forEach(v => { prodMois[v.produit] = (prodMois[v.produit] || 0) + v.qte; });
+  ventesAnnee.forEach(v => { prodAnnee[v.produit] = (prodAnnee[v.produit] || 0) + v.qte; });
+
+  const allProds = Object.keys(prodAnnee);
+  document.getElementById('vol-prod-body').innerHTML = allProds.map(p =>
+    '<tr><td>' + esc(p) + '</td><td><strong>' + (prodMois[p] || 0) + ' colis</strong></td><td><strong>' + (prodAnnee[p] || 0) + ' colis</strong></td></tr>'
+  ).join('');
+
+  mkChart('c-vol-month', {
+    type: 'line',
+    data: {
+      labels: allProds,
+      datasets: [{
+        label: 'Colis vendus (' + fMois + ')',
+        data: allProds.map(p => prodMois[p] || 0),
+        borderColor: '#081B38',
+        backgroundColor: 'rgba(125,166,99,0.25)',
+        tension: 0.25,
+        fill: true
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  mkChart('c-vol-year', {
+    type: 'line',
+    data: {
+      labels: MONTHS_FR,
+      datasets: [{
+        label: 'Total colis (' + fAnnee + ')',
+        data: monthlySales,
+        borderColor: '#8B151A',
+        backgroundColor: 'rgba(139,21,26,0.12)',
+        tension: 0.25,
+        fill: true
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  const clientMoisTotals = {};
+  ventesMois.forEach(v => { clientMoisTotals[v.client] = (clientMoisTotals[v.client] || 0) + v.qte; });
+  const clientNames = Object.keys(clientMoisTotals);
+  mkChart('c-vol-client-pie', {
+    type: 'pie',
+    data: {
+      labels: clientNames.length ? clientNames : ['Aucune vente'],
+      datasets: [{
+        data: clientNames.length ? clientNames.map(c => clientMoisTotals[c]) : [1],
+        backgroundColor: clientNames.length ? clientNames.map((_, i) => PALETTE[i % PALETTE.length]) : ['#DCE2EA']
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  // Réalisation des promesses par commercial
+  const comms = getReferents().map(u => u.name);
+  document.getElementById('prom-comm-body').innerHTML = comms.map(c => {
+    const pM = promMois.filter(p => p.comm === c).reduce((s, p) => s + p.qte, 0);
+    const pA = promAnnee.filter(p => p.comm === c).reduce((s, p) => s + p.qte, 0);
+    const rM = ventesMois.filter(v => v.auteur === c).reduce((s, v) => s + v.qte, 0);
+    const rA = ventesAnnee.filter(v => v.auteur === c).reduce((s, v) => s + v.qte, 0);
+    return '<tr><td><strong>' + esc(c) + '</strong></td><td>' + pM + ' colis</td><td><strong>' + rM + ' colis</strong></td><td>' + pA + ' colis</td><td><strong>' + rA + ' colis</strong></td></tr>';
+  }).join('');
+
+  const cpMap = {};
+  ventesAnnee.forEach(v => {
+    const k = v.client + '||' + v.produit;
+    if (!cpMap[k]) cpMap[k] = { client: v.client, produit: v.produit, mois: 0, annee: 0 };
+    cpMap[k].annee += v.qte;
+    if (v.mois === fMois) cpMap[k].mois += v.qte;
+  });
+  const cpRows = Object.values(cpMap).sort((a, b) => a.client.localeCompare(b.client) || b.annee - a.annee);
+  document.getElementById('vol-client-prod-body').innerHTML = cpRows.length
+    ? cpRows.map(r => '<tr><td><strong>' + esc(r.client) + '</strong></td><td>' + esc(r.produit) + '</td><td>' + r.mois + ' colis</td><td><strong>' + r.annee + ' colis</strong></td></tr>').join('')
+    : '<tr><td colspan="4">Aucune vente enregistrée pour cette période.</td></tr>';
+
+  document.getElementById('vol-history-body').innerHTML = db.ventesVolumes.length
+    ? db.ventesVolumes.map(v => '<tr><td>' + esc(v.mois) + '</td><td>' + esc(v.client) + '</td><td>' + esc(v.produit) + '</td><td><strong>' + v.qte + '</strong></td><td><button class="btn btn-sm btn-danger" onclick="deleteVolume(\'' + v.id + '\')">Suppr.</button></td></tr>').join('')
+    : '<tr><td colspan="5">Aucune saisie.</td></tr>';
+
+  document.getElementById('prom-history-body').innerHTML = db.promessesVolumes.length
+    ? db.promessesVolumes.map(p => '<tr><td>' + esc(p.mois) + '</td><td>' + esc(p.client) + '</td><td>' + esc(p.produit) + '</td><td>' + esc(p.comm) + '</td><td><strong>' + p.qte + '</strong></td><td><button class="btn btn-sm btn-danger" onclick="deletePromise(\'' + p.id + '\')">Suppr.</button></td></tr>').join('')
+    : '<tr><td colspan="6">Aucune promesse.</td></tr>';
+}
+
+/* Gestion équipe */
+function resetMemberForm() {
+  document.getElementById('mem-idx').value = '';
+  document.getElementById('mem-name').value = '';
+  document.getElementById('mem-statut').value = 'Salarié';
+  document.getElementById('mem-but').value = 'Phoning';
+  document.getElementById('mem-pin').value = '';
+  document.getElementById('mem-referent').checked = true;
+}
+function editMember(idx) {
+  if (!isLead()) return;
+  const u = db.users[idx]; if (!u) return;
+  document.getElementById('mem-idx').value = idx;
+  document.getElementById('mem-name').value = u.name;
+  document.getElementById('mem-statut').value = u.statutEmbauche || 'Salarié';
+  document.getElementById('mem-but').value = u.butEmbauche || 'Phoning';
+  document.getElementById('mem-pin').value = u.pin;
+  document.getElementById('mem-referent').checked = u.referent !== false;
+}
+function toggleMemberActive(idx) {
+  if (!isLead()) return;
+  const u = db.users[idx]; if (!u) return;
+  if (u.role === 'PDG') { alert('Le compte PDG ne peut pas être désactivé ici.'); return; }
+  u.actif = u.actif === false ? true : false;
+  save(); render();
+}
+function reassignMemberClients(idx) {
+  if (!isLead()) return;
+  const u = db.users[idx]; if (!u) return;
+  const target = prompt('Réaffecter les fiches de ' + u.name + ' vers :', 'Hélène MARIONNEAU');
+  if (!target) return;
+  const trimmed = target.trim();
+  if (!db.users.some(x => x.name === trimmed)) { alert('Commercial introuvable dans la liste.'); return; }
+  let count = 0;
+  db.magasins.forEach(m => {
+    if (m.comm === u.name) {
+      m.comm = trimmed;
+      m.notes = Array.isArray(m.notes) ? m.notes : [];
+      m.notes.push({ date: TODAY, auteur: me?.name || 'Direction', texte: 'Réaffectation : ' + u.name + ' → ' + trimmed + '.' });
+      count++;
+    }
+  });
+  save(); render();
+  alert(count + ' fiche(s) réaffectée(s) vers ' + trimmed + '.');
+}
+document.getElementById('member-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!isLead()) return;
+  const idx = parseInt(document.getElementById('mem-idx').value, 10);
+  const name = document.getElementById('mem-name').value.trim();
+  const statutEmbauche = document.getElementById('mem-statut').value;
+  const butEmbauche = document.getElementById('mem-but').value;
+  const pin = document.getElementById('mem-pin').value.trim();
+  const referent = document.getElementById('mem-referent').checked;
+  if (!name || !pin) return;
+  if (db.users.some((u, i) => u.pin === pin && i !== idx)) { alert('Ce code PIN est déjà utilisé.'); return; }
+  if (!isNaN(idx) && db.users[idx]) {
+    const oldName = db.users[idx].name;
+    const isPdg = db.users[idx].role === 'PDG';
+    db.users[idx] = {
+      ...db.users[idx],
+      name,
+      statutEmbauche: isPdg ? 'Direction' : statutEmbauche,
+      butEmbauche: isPdg ? 'Direction' : butEmbauche,
+      referent: isPdg ? true : referent,
+      pin,
+      actif: true
+    };
+    db.magasins.forEach(m => { if (m.comm === oldName) m.comm = name; });
+  } else {
+    db.users.push({
+      name,
+      role: 'MEMBRE',
+      statutEmbauche,
+      butEmbauche,
+      referent,
+      actif: true,
+      pin
+    });
+  }
+  save(); syncReferentSelects(); resetMemberForm(); render();
+});
+
+function openClientModal(id = '') {
+  syncReferentSelects();
+  const refs = getReferents().map(u => u.name);
+  const m = db.magasins.find(x => x.id === id);
+  const st = normalizeStatut(m?.statut);
+  document.getElementById('modal-title').textContent = m ? 'Fiche client — ' + m.nom : 'Nouvelle fiche client';
+  document.getElementById('m-id').value = m ? m.id : '';
+  document.getElementById('m-nom').value = m ? m.nom : '';
+  document.getElementById('m-contact
