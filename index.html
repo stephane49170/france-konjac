@@ -66,6 +66,8 @@
   </style>
 </head>
 <body>
+<datalist id="clients-suggestions"></datalist>
+
 <section id="auth-screen">
   <div class="auth-card">
     <h1 style="margin:0 0 6px;color:var(--navy);">France Konjac</h1>
@@ -141,3 +143,424 @@
           <div class="form-grid" style="margin-bottom:12px;">
             <div>
               <label>Commercial</label>
+              <select id="f-comm" onchange="render()"></select>
+            </div>
+            <div>
+              <label>Point / Statut</label>
+              <select id="f-statut" onchange="render()">
+                <option value="">Tous les statuts</option>
+                <option value="Client actif">🟢 Client actif</option>
+                <option value="En attente de décision">🟠 En attente de décision</option>
+                <option value="Refus">🔴 Refus</option>
+                <option value="Désactivé">⚪ Désactivé</option>
+                <option value="Indésirable">⚫ Indésirable</option>
+              </select>
+            </div>
+            <div>
+              <label>Relance</label>
+              <select id="f-relance" onchange="render()">
+                <option value="">Toutes</option>
+                <option value="due">À faire / en retard</option>
+                <option value="done">Relance déjà faite</option>
+              </select>
+            </div>
+            <div>
+              <label>Recherche</label>
+              <input id="f-search" type="text" placeholder="Agence, contact, ville, note..." oninput="render()" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Point / Statut</th>
+                  <th>Agence / Contact</th>
+                  <th>Commercial</th>
+                  <th>Dates &amp; Relances</th>
+                  <th>Dernier écrit / reprise</th>
+                  <th class="lead-only">Tarif HT</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="crm-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Volumes, Promesses & Ventes (Nhung & Hélène uniquement) -->
+      <section id="tab-volumes" class="panel lead-only" style="display:none;">
+        <div class="card">
+          <strong>Saisie manuelle des volumes de vente (colis) — écriture libre acheteur</strong>
+          <form id="volume-form" style="margin-top:10px;">
+            <div class="form-grid">
+              <div><label>Mois de vente *</label><input id="v-mois" type="month" required /></div>
+              <div>
+                <label>Acheteur / Client (écriture libre) *</label>
+                <input id="v-client" type="text" list="clients-suggestions" required placeholder="Centrale Biocoop, Super U Bécon, particulier..." />
+              </div>
+              <div><label>Produit *</label><select id="v-produit" required></select></div>
+              <div><label>Volume vendu (colis) *</label><input id="v-qte" type="number" min="1" step="1" required placeholder="Ex: 20" /></div>
+            </div>
+            <div style="margin-top:12px;">
+              <button type="submit" class="btn btn-sm btn-konjac">+ Enregistrer la vente</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <strong>Saisie manuelle des promesses de vente (suivi objectifs commerciaux &amp; Hélène)</strong>
+          <form id="promise-form" style="margin-top:10px;">
+            <div class="form-grid">
+              <div><label>Mois de la promesse *</label><input id="pr-mois" type="month" required /></div>
+              <div>
+                <label>Prospect / Acheteur (écriture libre) *</label>
+                <input id="pr-client" type="text" list="clients-suggestions" required placeholder="Ex: Centrale Biocoop, Super U Bécon..." />
+              </div>
+              <div><label>Produit *</label><select id="pr-produit" required></select></div>
+              <div><label>Commercial / Responsable *</label><select id="pr-comm" required></select></div>
+              <div><label>Volume promis (colis) *</label><input id="pr-qte" type="number" min="1" step="1" required placeholder="Ex: 30" /></div>
+            </div>
+            <div style="margin-top:12px;">
+              <button type="submit" class="btn btn-sm btn-primary">+ Enregistrer la promesse</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div><label>Filtrer le mois d'analyse</label><input id="v-filter-mois" type="month" onchange="renderVolumes()" /></div>
+            <div><label>Filtrer l'année d'analyse</label><select id="v-filter-annee" onchange="renderVolumes()"></select></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong id="v-chart-双-title">Double courbe annuelle — Promesses vs Ventes (tous clients confondus)</strong>
+          <div class="chart-box"><canvas id="c-promesses-ventes"></canvas></div>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead><tr><th>Mois</th><th>Promesses (colis)</th><th>Ventes (colis)</th><th>Réalisation</th></tr></thead>
+              <tbody id="prom-vs-ventes-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="card">
+            <strong id="v-chart-month-title">Courbe mensuelle des ventes (colis par produit)</strong>
+            <div class="chart-box"><canvas id="c-vol-month"></canvas></div>
+          </div>
+          <div class="card">
+            <strong id="v-chart-year-title">Courbe annuelle des ventes (colis par mois)</strong>
+            <div class="chart-box"><canvas id="c-vol-year"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="card">
+            <strong id="v-pie-client-title">Camembert mensuel par client (total commandes)</strong>
+            <div class="chart-box"><canvas id="c-vol-client-pie"></canvas></div>
+          </div>
+          <div class="card">
+            <strong>Synthèse par produit (mois &amp; cumul annuel)</strong>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table>
+                <thead><tr><th>Produit</th><th>Volume du mois</th><th>Cumul annuel</th></tr></thead>
+                <tbody id="vol-prod-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Volume de chaque produit par acheteur / client (attraits commerciaux)</strong>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead><tr><th>Acheteur / Client</th><th>Produit</th><th>Volume du mois</th><th>Cumul annuel</th></tr></thead>
+              <tbody id="vol-client-prod-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="card">
+            <strong>Historique des saisies de ventes</strong>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table>
+                <thead><tr><th>Mois</th><th>Acheteur</th><th>Produit</th><th>Colis</th><th>Action</th></tr></thead>
+                <tbody id="vol-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <strong>Historique des promesses de vente</strong>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table>
+                <thead><tr><th>Mois</th><th>Acheteur</th><th>Produit</th><th>Commercial</th><th>Colis</th><th>Action</th></tr></thead>
+                <tbody id="prom-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-equipe" class="panel lead-only" style="display:none;">
+        <div class="card">
+          <strong>Analyse commerciale &amp; continuité de portefeuille</strong>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Commercial</th>
+                  <th>Statut / But</th>
+                  <th>Clients</th>
+                  <th>🟢 Actifs</th>
+                  <th>🟠 En attente</th>
+                  <th>🔴 Refus</th>
+                  <th>Relances prévues</th>
+                  <th>Relances faites</th>
+                  <th>Désactivés / Indésirables</th>
+                </tr>
+              </thead>
+              <tbody id="comm-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="charts">
+          <div class="card"><strong>Répartition prospections — Mois en cours</strong><div class="chart-box"><canvas id="c-comm-month"></canvas></div></div>
+          <div class="card"><strong>Répartition prospections — Cumul année</strong><div class="chart-box"><canvas id="c-comm-year"></canvas></div></div>
+        </div>
+        <div class="charts">
+          <div class="card"><strong>Répartition par point couleur</strong><div class="chart-box"><canvas id="c-comm-orders"></canvas></div></div>
+          <div class="card"><strong>Relances prévues vs faites</strong><div class="chart-box"><canvas id="c-comm-relances"></canvas></div></div>
+        </div>
+      </section>
+
+      <section id="tab-stock" class="panel" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <strong>Stock produits finis</strong>
+            <button class="btn btn-sm btn-konjac pdg-only" onclick="openProductModal()">+ Nouveau produit</button>
+          </div>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Gamme</th>
+                  <th>Stock</th>
+                  <th class="lead-only">Revient HT</th>
+                  <th class="lead-only">Revente HT</th>
+                  <th class="lead-only">Marge</th>
+                  <th class="pdg-only">Action</th>
+                </tr>
+              </thead>
+              <tbody id="stock-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-envois" class="panel pdg-only" style="display:none;">
+        <div class="charts">
+          <div class="card"><strong>Évolution des envois</strong><div class="chart-box"><canvas id="c-envois-line"></canvas></div></div>
+          <div class="card"><strong>Répartition par destinataire</strong><div class="chart-box"><canvas id="c-envois-pie"></canvas></div></div>
+        </div>
+        <div class="card">
+          <strong>Traçabilité des envois (PDG)</strong>
+          <table><thead><tr><th>Date</th><th>Destinataire</th><th>Colis</th><th>PV HT</th><th>CA HT</th></tr></thead><tbody id="envois-body"></tbody></table>
+        </div>
+      </section>
+
+      <section id="tab-rapports" class="panel lead-only" style="display:none;">
+        <div class="charts">
+          <div class="card"><strong>Adhésions vs appels</strong><div class="chart-box"><canvas id="c-evo"></canvas></div></div>
+          <div class="card"><strong>Répartition par statut</strong><div class="chart-box"><canvas id="c-stat"></canvas></div></div>
+          <div class="card"><strong>Répartition par réseau</strong><div class="chart-box"><canvas id="c-res"></canvas></div></div>
+          <div class="card"><strong>Stock vs Engagé</strong><div class="chart-box"><canvas id="c-stock"></canvas></div></div>
+        </div>
+      </section>
+
+      <section id="tab-admin" class="panel lead-only" style="display:none;">
+        <div class="card">
+          <strong>Fiche commercial — Inscription &amp; code d'accès (Nhung &amp; Hélène)</strong>
+          <form id="member-form" style="margin-top:10px;">
+            <input type="hidden" id="mem-idx" />
+            <div class="form-grid">
+              <div><label>Nom / Prénom *</label><input id="mem-name" required placeholder="Ex: Camille Martin" /></div>
+              <div>
+                <label>Statut</label>
+                <select id="mem-statut">
+                  <option value="Salarié">Salarié</option>
+                  <option value="Apprenti">Apprenti</option>
+                  <option value="Stagiaire">Stagiaire</option>
+                  <option value="Responsable commerciale">Responsable commerciale</option>
+                </select>
+              </div>
+              <div>
+                <label>But de l'embauche</label>
+                <select id="mem-but">
+                  <option value="Phoning">Phoning</option>
+                  <option value="Déplacement">Déplacement</option>
+                  <option value="Salon">Salon</option>
+                  <option value="Présentation en magasin">Présentation en magasin</option>
+                  <option value="Direction commerciale">Direction commerciale</option>
+                </select>
+              </div>
+              <div><label>Code d'accès (PIN) *</label><input id="mem-pin" type="text" inputmode="numeric" maxlength="8" required placeholder="Ex: 3401" /></div>
+              <div>
+                <label class="check-row"><input id="mem-referent" type="checkbox" checked /> Commercial référent sur les fiches clients</label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-sm btn-konjac">Enregistrer &amp; activer le code</button>
+              <button type="button" class="btn btn-sm" onclick="resetMemberForm()">Annuler</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <strong>Fiches commerciaux &amp; codes d'accès</strong>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Commercial</th>
+                  <th>Statut</th>
+                  <th>But de l'embauche</th>
+                  <th>Référent clients</th>
+                  <th>Code PIN</th>
+                  <th>Accès</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card lead-only">
+          <strong>Grille tarifaire de référence (Nhung &amp; Hélène)</strong>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead><tr><th>Référence</th><th>Gamme</th><th>Revient HT</th><th>Revente HT</th><th>Marge HT</th></tr></thead>
+              <tbody id="admin-tarifs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Fiche Client Indépendante + Journal Écrit -->
+<div id="client-modal" class="modal-backdrop">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="modal-title" style="margin:0;color:var(--navy);">Fiche client</h3>
+      <button type="button" class="btn btn-sm" onclick="closeClientModal()">Fermer</button>
+    </div>
+    <form id="client-form">
+      <input type="hidden" id="m-id" />
+      <div class="form-grid">
+        <div><label>Agence / Magasin *</label><input id="m-nom" required /></div>
+        <div><label>Personne contactée</label><input id="m-contact" placeholder="Prénom Nom / Fonction" /></div>
+        <div><label>Ville / Dpt</label><input id="m-ville" placeholder="Angers (49)" /></div>
+        <div><label>Réseau</label><input id="m-reseau" placeholder="Biocoop, Biodis..." /></div>
+        <div>
+          <label>Commercial référent</label>
+          <select id="m-comm"></select>
+        </div>
+        <div>
+          <label>Statut (point couleur)</label>
+          <select id="m-statut">
+            <option value="Client actif">🟢 Client actif</option>
+            <option value="En attente de décision">🟠 En attente de décision</option>
+            <option value="Refus">🔴 Refus</option>
+            <option value="Désactivé">⚪ Désactivé</option>
+            <option value="Indésirable">⚫ Indésirable</option>
+          </select>
+        </div>
+        <div><label>Date dernier contact</label><input id="m-date-contact" type="date" /></div>
+        <div><label>Date relance à prévoir</label><input id="m-date-relance-prevue" type="date" /></div>
+        <div><label>Date relance faite</label><input id="m-date-relance-faite" type="date" /></div>
+        <div class="lead-only"><label>Tarif HT (€)</label><input id="m-tarif" type="number" step="0.01" value="24.00" /></div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label>Synthèse / Commentaire principal (accord, refus, attente, motif désactivation / indésirable)</label>
+        <textarea id="m-commentaire" placeholder="Ex: Accord 20 colis Bio / Refus tarif / En attente décision centrale / Désactivé : fermeture..."></textarea>
+      </div>
+
+      <div class="notes-box">
+        <strong>Journal écrit de la fiche (historique daté pour reprise par l'équipe)</strong>
+        <div id="m-notes-list" style="margin-top:8px;"></div>
+        <div style="margin-top:8px;">
+          <label>Ajouter un nouvel écrit sur cette fiche</label>
+          <textarea id="m-new-note" placeholder="Écrire le compte-rendu d'appel, accord, refus, relance ou consigne de reprise..."></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button type="button" class="btn" onclick="closeClientModal()">Annuler</button>
+        <button type="submit" class="btn btn-konjac">Enregistrer la fiche</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Fiche Produit Individuelle (PDG / Nhung uniquement) -->
+<div id="product-modal" class="modal-backdrop">
+  <div class="modal" style="max-width:560px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="prod-modal-title" style="margin:0;color:var(--navy);">Fiche produit (PDG)</h3>
+      <button type="button" class="btn btn-sm" onclick="closeProductModal()">Fermer</button>
+    </div>
+    <form id="product-form">
+      <input type="hidden" id="p-idx" />
+      <div class="form-grid">
+        <div><label>Référence produit *</label><input id="p-nom" required placeholder="Ex: Nouilles Konjac" /></div>
+        <div>
+          <label>Gamme</label>
+          <select id="p-gamme">
+            <option value="Bio">Bio</option>
+            <option value="Normal">Normal</option>
+          </select>
+        </div>
+        <div><label>Stock (colis)</label><input id="p-stock" type="number" min="0" value="0" required /></div>
+        <div><label>Prix de revient HT (€)</label><input id="p-revient" type="number" step="0.01" min="0" value="0.00" oninput="updateProdMargin()" required /></div>
+        <div><label>Prix de revente HT (€)</label><input id="p-revente" type="number" step="0.01" min="0" value="0.00" oninput="updateProdMargin()" required /></div>
+      </div>
+      <div class="notes-box" style="margin-top:12px;">
+        <div id="p-margin-preview" style="font-size:13px;font-weight:700;color:var(--navy);">Marge HT : 0,00 € (0,0 %)</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button type="button" class="btn" onclick="closeProductModal()">Annuler</button>
+        <button type="submit" class="btn btn-konjac">Enregistrer le produit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Motif rapide Désactiver / Indésirable -->
+<div id="status-modal" class="modal-backdrop">
+  <div class="modal" style="max-width:480px;">
+    <h3 id="status-modal-title" style="margin:0 0 10px;color:var(--navy);">Mise à jour statut</h3>
+    <input type="hidden" id="s-id" />
+    <input type="hidden" id="s-statut" />
+    <label>Commentaire obligatoire pour l'équipe *</label>
+    <textarea id="s-commentaire" placeholder="Précisez la raison pour que tout le monde sache où on en est"></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button type="button" class="btn" onclick="closeStatusModal()">Annuler</button>
+      <button type="button" class="btn btn-danger" onclick="confirmStatusChange()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'fk_crm_gh_v8';
+const TODAY = new Date().toISOString().slice(0, 10);
+const CURRENT_MONTH = TODAY.slice(0, 7);
+const CURRENT_YEAR = TODAY.slice(0, 4);
+const MONTHS_FR = ['Janv','Févr','Mars','Avr','Mai','Juin','Juil','Août','Sept','Oct
