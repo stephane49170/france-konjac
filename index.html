@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>France Konjac — Logiciel Commercial &amp; Stock</title>
+  <link rel="icon" type="image/x-icon" href="./icons/france-konjac.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/france-konjac-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/france-konjac-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#081B38" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -90,6 +95,7 @@
     <aside class="sidebar">
       <button class="nav-btn active" data-t="dash" onclick="showTab('dash')">Tableau de bord</button>
       <button class="nav-btn" data-t="crm" onclick="showTab('crm')">Clients &amp; Fiches</button>
+      <button class="nav-btn lead-only" data-t="volumes" onclick="showTab('volumes')">Volumes &amp; Ventes</button>
       <button class="nav-btn lead-only" data-t="equipe" onclick="showTab('equipe')">Analyse Commerciale</button>
       <button class="nav-btn" data-t="stock" onclick="showTab('stock')">Stock produits finis</button>
       <button class="nav-btn pdg-only" data-t="envois" onclick="showTab('envois')">Traçabilité Envois (PDG)</button>
@@ -176,6 +182,78 @@
                 </tr>
               </thead>
               <tbody id="crm-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOUVEL ONGLET : Volumes & Ventes (Nhung & Hélène uniquement) -->
+      <section id="tab-volumes" class="panel lead-only" style="display:none;">
+        <div class="card">
+          <strong>Saisie manuelle des volumes de vente (colis) — Nhung &amp; Hélène</strong>
+          <form id="volume-form" style="margin-top:10px;">
+            <div class="form-grid">
+              <div><label>Mois de vente *</label><input id="v-mois" type="month" required /></div>
+              <div><label>Client *</label><select id="v-client" required></select></div>
+              <div><label>Produit *</label><select id="v-produit" required></select></div>
+              <div><label>Volume (colis) *</label><input id="v-qte" type="number" min="1" step="1" required placeholder="Ex: 20" /></div>
+            </div>
+            <div style="margin-top:12px;">
+              <button type="submit" class="btn btn-sm btn-konjac">+ Enregistrer la vente</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div><label>Filtrer le mois d'analyse</label><input id="v-filter-mois" type="month" onchange="renderVolumes()" /></div>
+            <div><label>Filtrer l'année d'analyse</label><select id="v-filter-annee" onchange="renderVolumes()"></select></div>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="card">
+            <strong id="v-chart-month-title">Courbe mensuelle des ventes (colis par produit)</strong>
+            <div class="chart-box"><canvas id="c-vol-month"></canvas></div>
+          </div>
+          <div class="card">
+            <strong id="v-chart-year-title">Courbe annuelle des ventes (colis par mois)</strong>
+            <div class="chart-box"><canvas id="c-vol-year"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="card">
+            <strong id="v-pie-client-title">Camembert mensuel par client (total commandes)</strong>
+            <div class="chart-box"><canvas id="c-vol-client-pie"></canvas></div>
+          </div>
+          <div class="card">
+            <strong>Synthèse par produit (mois &amp; cumul annuel)</strong>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table>
+                <thead><tr><th>Produit</th><th>Volume du mois</th><th>Cumul annuel</th></tr></thead>
+                <tbody id="vol-prod-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Volume de chaque produit par client (attraits commerciaux)</strong>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead><tr><th>Client</th><th>Produit</th><th>Volume du mois</th><th>Cumul annuel</th></tr></thead>
+              <tbody id="vol-client-prod-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Historique des saisies de volumes</strong>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead><tr><th>Mois</th><th>Client</th><th>Produit</th><th>Colis</th><th>Saisi par</th><th>Action</th></tr></thead>
+              <tbody id="vol-history-body"></tbody>
             </table>
           </div>
         </div>
@@ -271,6 +349,7 @@
                   <option value="Salarié">Salarié</option>
                   <option value="Apprenti">Apprenti</option>
                   <option value="Stagiaire">Stagiaire</option>
+                  <option value="Responsable commerciale">Responsable commerciale</option>
                 </select>
               </div>
               <div>
@@ -280,6 +359,7 @@
                   <option value="Déplacement">Déplacement</option>
                   <option value="Salon">Salon</option>
                   <option value="Présentation en magasin">Présentation en magasin</option>
+                  <option value="Direction commerciale">Direction commerciale</option>
                 </select>
               </div>
               <div><label>Code d'accès (PIN) *</label><input id="mem-pin" type="text" inputmode="numeric" maxlength="8" required placeholder="Ex: 3401" /></div>
@@ -433,12 +513,17 @@
 </div>
 
 <script>
-const KEY = 'fk_crm_gh_v6';
+const KEY = 'fk_crm_gh_v7';
 const TODAY = new Date().toISOString().slice(0, 10);
+const CURRENT_MONTH = TODAY.slice(0, 7);
+const CURRENT_YEAR = TODAY.slice(0, 4);
+const MONTHS_FR = ['Janv','Févr','Mars','Avr','Mai','Juin','Juil','Août','Sept','Oct','Nov','Déc'];
+const PALETTE = ['#081B38','#7DA663','#EA580C','#8B151A','#2563EB','#0D9488','#9333EA','#CA8A04','#DB2777','#475569'];
+
 const DEF = {
   users: [
     { name: 'Nhung N’Guyen Déroche', role: 'PDG', statutEmbauche: 'Direction', butEmbauche: 'Direction', referent: true, actif: true, pin: '2026' },
-    { name: 'Hélène MARIONNEAU', role: 'COMMERCIAL', statutEmbauche: 'Salarié', butEmbauche: 'Déplacement', referent: true, actif: true, pin: '1405' }
+    { name: 'Hélène MARIONNEAU', role: 'COMMERCIAL', statutEmbauche: 'Responsable commerciale', butEmbauche: 'Direction commerciale', referent: true, actif: true, pin: '1405' }
   ],
   magasins: [
     {
@@ -474,10 +559,25 @@ const DEF = {
     { date: '2026-09-14', dest: 'Centrale Biocoop Ouest', colis: 140, pv: 24.5 },
     { date: '2026-10-20', dest: 'Centrale Biocoop Ouest', colis: 190, pv: 24.0 },
     { date: '2026-11-12', dest: 'Plateforme Biodis Sud', colis: 110, pv: 22.8 }
+  ],
+  ventesVolumes: [
+    { id: 'v1', mois: '2026-10', client: 'Biocoop Angers Verneau', produit: 'Spaghetti Konjac (Bio)', qte: 25, auteur: 'Hélène MARIONNEAU' },
+    { id: 'v2', mois: '2026-11', client: 'Biocoop Angers Verneau', produit: 'Riz Konjac (Bio)', qte: 18, auteur: 'Hélène MARIONNEAU' },
+    { id: 'v3', mois: '2026-12', client: 'Biocoop Angers Verneau', produit: 'Spaghetti Konjac (Bio)', qte: 20, auteur: 'Hélène MARIONNEAU' },
+    { id: 'v4', mois: '2026-12', client: 'Biocoop Angers Verneau', produit: 'Riz Konjac (Bio)', qte: 10, auteur: 'Hélène MARIONNEAU' },
+    { id: 'v5', mois: '2026-12', client: 'Biocoop Nantes Centre', produit: 'Tagliatelles Konjac (Normal)', qte: 15, auteur: 'Nhung N’Guyen Déroche' }
   ]
 };
 
 let db = JSON.parse(localStorage.getItem(KEY) || 'null') || JSON.parse(JSON.stringify(DEF));
+if (!Array.isArray(db.ventesVolumes)) db.ventesVolumes = [];
+// Force update Hélène's status label without mentioning shareholder
+const helene = db.users.find(u => u.pin === '1405');
+if (helene && (helene.statutEmbauche === 'Salarié' || !helene.statutEmbauche)) {
+  helene.statutEmbauche = 'Responsable commerciale';
+  helene.butEmbauche = 'Direction commerciale';
+}
+
 let me = null;
 let charts = {};
 
@@ -485,11 +585,12 @@ function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
 function resetData() {
   localStorage.removeItem(KEY);
   db = JSON.parse(JSON.stringify(DEF));
-  alert('Données réinitialisées (comptes actifs : PDG et Hélène).');
+  alert('Données réinitialisées (comptes actifs : PDG et Hélène - Responsable commerciale).');
 }
 function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function isLead() { return me?.role === 'PDG' || me?.role === 'COMMERCIAL'; }
 function getReferents() { return db.users.filter(u => u.referent !== false); }
+function getProductLabels() { return db.produits.map(p => p.nom + ' (' + p.gamme + ')'); }
 
 function syncReferentSelects() {
   const refs = getReferents().map(u => u.name);
@@ -501,6 +602,30 @@ function syncReferentSelects() {
   mComm.innerHTML = refs.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
   if (refs.includes(prevFilter)) fComm.value = prevFilter;
   if (refs.includes(prevModal)) mComm.value = prevModal;
+}
+
+function syncVolumeSelects() {
+  const vClient = document.getElementById('v-client');
+  const vProduit = document.getElementById('v-produit');
+  const vMois = document.getElementById('v-mois');
+  const fMois = document.getElementById('v-filter-mois');
+  const fAnnee = document.getElementById('v-filter-annee');
+  if (!vClient || !vProduit) return;
+
+  const prevC = vClient.value;
+  const prevP = vProduit.value;
+  vClient.innerHTML = db.magasins.map(m => '<option value="' + esc(m.nom) + '">' + esc(m.nom) + '</option>').join('');
+  vProduit.innerHTML = getProductLabels().map(l => '<option value="' + esc(l) + '">' + esc(l) + '</option>').join('');
+  if (prevC) vClient.value = prevC;
+  if (prevP) vProduit.value = prevP;
+  if (!vMois.value) vMois.value = CURRENT_MONTH;
+  if (!fMois.value) fMois.value = CURRENT_MONTH;
+
+  const years = new Set([CURRENT_YEAR]);
+  db.ventesVolumes.forEach(v => { if (v.mois) years.add(v.mois.slice(0, 4)); });
+  const prevY = fAnnee.value || CURRENT_YEAR;
+  fAnnee.innerHTML = Array.from(years).sort().reverse().map(y => '<option value="' + y + '">' + y + '</option>').join('');
+  fAnnee.value = years.has(prevY) ? prevY : CURRENT_YEAR;
 }
 
 function applyRoleVisibility() {
@@ -524,8 +649,10 @@ function loginPin(pin) {
   document.getElementById('auth-error').style.display = 'none';
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app-shell').style.display = 'flex';
-  document.getElementById('user-label').textContent = 'France Konjac — ' + u.name + ' (' + u.role + ')';
+  const labelRole = u.statutEmbauche || u.role;
+  document.getElementById('user-label').textContent = 'France Konjac — ' + u.name + ' (' + labelRole + ')';
   syncReferentSelects();
+  syncVolumeSelects();
   applyRoleVisibility();
   showTab('dash');
   render();
@@ -535,12 +662,13 @@ document.getElementById('auth-form').addEventListener('submit', e => { e.prevent
 
 function showTab(t) {
   if ((t === 'envois') && me?.role !== 'PDG') t = 'dash';
-  if ((t === 'equipe' || t === 'rapports' || t === 'admin') && !isLead()) t = 'dash';
+  if ((t === 'equipe' || t === 'rapports' || t === 'admin' || t === 'volumes') && !isLead()) t = 'dash';
   document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
   document.getElementById('tab-' + t).style.display = 'block';
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
   applyRoleVisibility();
   if (t === 'dash' && isLead()) drawProspectionCharts();
+  if (t === 'volumes' && isLead()) { syncVolumeSelects(); renderVolumes(); }
   if (t === 'rapports' && isLead()) drawRapports();
   if (t === 'envois' && me?.role === 'PDG') drawEnvois();
   if (t === 'equipe' && isLead()) drawEquipe();
@@ -561,6 +689,137 @@ function normalizeStatut(statut) {
   return statut || 'En attente de décision';
 }
 
+/* Volumes & Ventes */
+document.getElementById('volume-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!isLead()) return;
+  const mois = document.getElementById('v-mois').value;
+  const client = document.getElementById('v-client').value;
+  const produit = document.getElementById('v-produit').value;
+  const qte = parseInt(document.getElementById('v-qte').value, 10) || 0;
+  if (!mois || !client || !produit || qte <= 0) return;
+  db.ventesVolumes.unshift({
+    id: 'v_' + Date.now(),
+    mois,
+    client,
+    produit,
+    qte,
+    auteur: me?.name || 'Direction'
+  });
+  save();
+  document.getElementById('v-qte').value = '';
+  document.getElementById('v-filter-mois').value = mois;
+  syncVolumeSelects();
+  document.getElementById('v-filter-annee').value = mois.slice(0, 4);
+  renderVolumes();
+});
+
+function deleteVolume(id) {
+  if (!isLead()) return;
+  db.ventesVolumes = db.ventesVolumes.filter(v => v.id !== id);
+  save();
+  renderVolumes();
+}
+
+function renderVolumes() {
+  if (!isLead()) return;
+  const fMois = document.getElementById('v-filter-mois').value || CURRENT_MONTH;
+  const fAnnee = document.getElementById('v-filter-annee').value || CURRENT_YEAR;
+
+  const ventesMois = db.ventesVolumes.filter(v => v.mois === fMois);
+  const ventesAnnee = db.ventesVolumes.filter(v => (v.mois || '').startsWith(fAnnee));
+
+  document.getElementById('v-chart-month-title').textContent = 'Courbe mensuelle des ventes — ' + fMois + ' (colis par produit)';
+  document.getElementById('v-chart-year-title').textContent = 'Courbe annuelle des ventes — ' + fAnnee + ' (colis par mois)';
+  document.getElementById('v-pie-client-title').textContent = 'Camembert mensuel par client — ' + fMois + ' (total commandes)';
+
+  const labelsProd = getProductLabels();
+  const prodMois = {};
+  const prodAnnee = {};
+  labelsProd.forEach(p => { prodMois[p] = 0; prodAnnee[p] = 0; });
+  ventesMois.forEach(v => { prodMois[v.produit] = (prodMois[v.produit] || 0) + v.qte; });
+  ventesAnnee.forEach(v => { prodAnnee[v.produit] = (prodAnnee[v.produit] || 0) + v.qte; });
+
+  const allProds = Object.keys(prodAnnee);
+  document.getElementById('vol-prod-body').innerHTML = allProds.map(p =>
+    '<tr><td>' + esc(p) + '</td><td><strong>' + (prodMois[p] || 0) + ' colis</strong></td><td><strong>' + (prodAnnee[p] || 0) + ' colis</strong></td></tr>'
+  ).join('');
+
+  // Courbe mensuelle (par produit sur le mois sélectionné)
+  mkChart('c-vol-month', {
+    type: 'line',
+    data: {
+      labels: allProds,
+      datasets: [{
+        label: 'Colis vendus (' + fMois + ')',
+        data: allProds.map(p => prodMois[p] || 0),
+        borderColor: '#081B38',
+        backgroundColor: 'rgba(125,166,99,0.25)',
+        tension: 0.25,
+        fill: true
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  // Courbe annuelle (cumul par mois de janvier à décembre)
+  const monthlyTotals = Array(12).fill(0);
+  ventesAnnee.forEach(v => {
+    const mIdx = parseInt((v.mois || '').slice(5, 7), 10) - 1;
+    if (mIdx >= 0 && mIdx < 12) monthlyTotals[mIdx] += v.qte;
+  });
+  mkChart('c-vol-year', {
+    type: 'line',
+    data: {
+      labels: MONTHS_FR,
+      datasets: [{
+        label: 'Total colis (' + fAnnee + ')',
+        data: monthlyTotals,
+        borderColor: '#8B151A',
+        backgroundColor: 'rgba(139,21,26,0.12)',
+        tension: 0.25,
+        fill: true
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  // Camembert mensuel par client (tous produits confondus)
+  const clientMoisTotals = {};
+  ventesMois.forEach(v => { clientMoisTotals[v.client] = (clientMoisTotals[v.client] || 0) + v.qte; });
+  const clientNames = Object.keys(clientMoisTotals);
+  mkChart('c-vol-client-pie', {
+    type: 'pie',
+    data: {
+      labels: clientNames.length ? clientNames : ['Aucune vente'],
+      datasets: [{
+        data: clientNames.length ? clientNames.map(c => clientMoisTotals[c]) : [1],
+        backgroundColor: clientNames.length ? clientNames.map((_, i) => PALETTE[i % PALETTE.length]) : ['#DCE2EA']
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  // Tableau volume de chaque produit par client
+  const cpMap = {};
+  ventesAnnee.forEach(v => {
+    const k = v.client + '||' + v.produit;
+    if (!cpMap[k]) cpMap[k] = { client: v.client, produit: v.produit, mois: 0, annee: 0 };
+    cpMap[k].annee += v.qte;
+    if (v.mois === fMois) cpMap[k].mois += v.qte;
+  });
+  const cpRows = Object.values(cpMap).sort((a, b) => a.client.localeCompare(b.client) || b.annee - a.annee);
+  document.getElementById('vol-client-prod-body').innerHTML = cpRows.length
+    ? cpRows.map(r => '<tr><td><strong>' + esc(r.client) + '</strong></td><td>' + esc(r.produit) + '</td><td>' + r.mois + ' colis</td><td><strong>' + r.annee + ' colis</strong></td></tr>').join('')
+    : '<tr><td colspan="4">Aucune vente enregistrée pour cette période.</td></tr>';
+
+  // Historique
+  document.getElementById('vol-history-body').innerHTML = db.ventesVolumes.length
+    ? db.ventesVolumes.map(v => '<tr><td>' + esc(v.mois) + '</td><td>' + esc(v.client) + '</td><td>' + esc(v.produit) + '</td><td><strong>' + v.qte + '</strong></td><td>' + esc(v.auteur) + '</td><td><button class="btn btn-sm btn-danger" onclick="deleteVolume(\'' + v.id + '\')">Suppr.</button></td></tr>').join('')
+    : '<tr><td colspan="6">Aucune saisie.</td></tr>';
+}
+
+/* Gestion équipe */
 function resetMemberForm() {
   document.getElementById('mem-idx').value = '';
   document.getElementById('mem-name').value = '';
@@ -699,7 +958,7 @@ document.getElementById('client-form').addEventListener('submit', e => {
   };
   if (existingIdx >= 0) db.magasins[existingIdx] = record;
   else db.magasins.unshift(record);
-  save(); closeClientModal(); render();
+  save(); syncVolumeSelects(); closeClientModal(); render();
 });
 
 function openProductModal(idx = -1) {
@@ -737,7 +996,7 @@ document.getElementById('product-form').addEventListener('submit', e => {
   };
   if (idx >= 0 && db.produits[idx]) db.produits[idx] = item;
   else db.produits.push(item);
-  save(); closeProductModal(); render();
+  save(); syncVolumeSelects(); closeProductModal(); render();
 });
 
 function openStatusModal(id, statut) {
@@ -804,7 +1063,7 @@ function importCSV(ev) {
         tarif: parseFloat(cols[10]) || 24.0, notes: []
       });
     }
-    if (imported.length) { db.magasins = imported.concat(db.magasins); save(); render(); alert(imported.length + ' fiches importées.'); }
+    if (imported.length) { db.magasins = imported.concat(db.magasins); save(); syncVolumeSelects(); render(); alert(imported.length + ' fiches importées.'); }
   };
   reader.readAsText(file);
   ev.target.value = '';
@@ -843,15 +1102,14 @@ function drawProspectionCharts() {
   const names = db.users.map(u => u.name);
   const monthCounts = names.map(n => db.magasins.filter(m => m.comm === n && (m.dateContact || '').startsWith(ym)).length);
   const yearCounts = names.map(n => db.magasins.filter(m => m.comm === n && (m.dateContact || '').startsWith(yr)).length);
-  const palette = ['#081B38', '#7DA663', '#EA580C', '#8B151A', '#2563EB', '#0D9488'];
   const cfgM = {
     type: 'pie',
-    data: { labels: names, datasets: [{ data: monthCounts, backgroundColor: names.map((_, i) => palette[i % palette.length]) }] },
+    data: { labels: names, datasets: [{ data: monthCounts, backgroundColor: names.map((_, i) => PALETTE[i % PALETTE.length]) }] },
     options: { responsive: true, maintainAspectRatio: false }
   };
   const cfgY = {
     type: 'pie',
-    data: { labels: names, datasets: [{ data: yearCounts, backgroundColor: names.map((_, i) => palette[i % palette.length]) }] },
+    data: { labels: names, datasets: [{ data: yearCounts, backgroundColor: names.map((_, i) => PALETTE[i % PALETTE.length]) }] },
     options: { responsive: true, maintainAspectRatio: false }
   };
   mkChart('c-prosp-month', cfgM);
@@ -1001,6 +1259,7 @@ function render() {
   }).join('');
 
   if (lead && document.getElementById('tab-dash').style.display !== 'none') drawProspectionCharts();
+  if (lead && document.getElementById('tab-volumes').style.display !== 'none') renderVolumes();
   if (isPdg) drawEnvois();
   if (lead && document.getElementById('tab-equipe').style.display !== 'none') drawEquipe();
 }
