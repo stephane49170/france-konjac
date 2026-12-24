@@ -1,227 +1,2233 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>France Konjac — Logiciel Commercial &amp; Stock</title>
-<meta name="theme-color" content="#081B38"/>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<style>
-:root{--navy:#081B38;--bordeaux:#8B151A;--konjac:#7DA663;--dot-green:#16A34A;--dot-orange:#EA580C;--dot-red:#DC2626;--bg:#F4F6F8;--card:#FFF;--border:#DCE2EA;--text:#0F1C2E;--muted:#5C6B7F}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
-#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at top right,#16396E 0%,var(--navy) 60%)}
-.auth-card{width:100%;max-width:420px;background:var(--card);border-radius:18px;padding:30px;border-top:6px solid var(--bordeaux)}
-.pin-input{width:100%;padding:14px;font-size:24px;letter-spacing:.4em;text-align:center;font-weight:700;border:2px solid var(--border);border-radius:12px;color:var(--navy)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 13px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--navy);font-weight:600;cursor:pointer;font-size:13px}
-.btn-primary{background:var(--navy);color:#fff;border-color:var(--navy)}.btn-konjac{background:var(--konjac);color:#fff;border-color:var(--konjac)}
-.btn-danger{background:var(--bordeaux);color:#fff;border-color:var(--bordeaux)}.btn-warn{background:var(--dot-orange);color:#fff;border-color:var(--dot-orange)}.btn-sm{padding:5px 9px;font-size:12px}
-#app-shell{display:none;min-height:100vh;flex-direction:column}
-.topbar{background:var(--navy);color:#fff;border-bottom:3px solid var(--bordeaux);padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.workspace{display:flex;flex:1;max-width:1520px;width:100%;margin:0 auto}
-.sidebar{width:235px;background:#fff;border-right:1px solid var(--border);padding:14px;display:flex;flex-direction:column;gap:6px}
-.nav-btn{width:100%;padding:10px 12px;border:none;border-radius:10px;background:none;text-align:left;font-weight:600;cursor:pointer;color:var(--text)}.nav-btn.active{background:var(--navy);color:#fff}
-.main{flex:1;padding:20px;min-width:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px}.chart-box{position:relative;height:270px}
-.card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:9px 8px;border-bottom:1px solid #EDF1F6;text-align:left;vertical-align:top}
-.status-cell{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0}
-.dot-green{background:var(--dot-green)}.dot-orange{background:var(--dot-orange)}.dot-red{background:var(--dot-red)}.dot-grey{background:#64748B}.dot-black{background:#111827}
-.due{color:var(--bordeaux);font-weight:700}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
-input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:9px;font-size:13px;font-family:inherit;background:#fff;color:var(--text)}
-input[type="checkbox"]{width:auto}.check-row{display:flex;align-items:center;gap:8px;padding-top:22px;font-size:13px;font-weight:600;color:var(--navy)}
-textarea{min-height:64px;resize:vertical}.modal-backdrop{position:fixed;inset:0;background:rgba(8,27,56,.58);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
-.modal{width:100%;max-width:820px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:16px;padding:22px;border-top:5px solid var(--navy)}
-.notes-box{background:#F8FAFC;border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:14px}
-.note-item{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-bottom:8px}.note-meta{font-size:11.5px;color:var(--muted);margin-bottom:4px}
-.row-actions{display:flex;flex-wrap:wrap;gap:4px}.client-link{background:none;border:none;padding:0;color:var(--navy);font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-@media(max-width:850px){.sidebar{display:none}}
-</style>
-</head>
-<body>
-<section id="auth-screen"><div class="auth-card">
-  <h1 style="margin:0 0 6px;color:var(--navy)">France Konjac</h1>
-  <p style="margin:0 0 18px;color:var(--muted);font-size:13px">Accès interne — Bécon-les-Granits</p>
-  <form id="auth-form">
-    <label for="pin-input">Code d'accès</label>
-    <input id="pin-input" class="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" required/>
-    <div id="auth-error" style="color:var(--bordeaux);font-size:12.5px;margin-top:8px;display:none">Code d'accès invalide ou compte désactivé.</div>
-    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:14px">Se connecter</button>
-  </form>
-  <div style="margin-top:14px;text-align:right"><button type="button" class="btn btn-sm" onclick="resetData()">Réinitialiser les données</button></div>
-</div></section>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>France Konjac — CRM Commercial</title>
+  <meta name="theme-color" content="#0B203B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <!-- Icônes officielles PWA -->
+  <link rel="icon" type="image/png" href="france-konjac-192.png">
+  <link rel="apple-touch-icon" href="france-konjac-192.png">
 
-<div id="app-shell">
-  <header class="topbar">
-    <div><strong id="user-label">France Konjac</strong></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn btn-sm btn-konjac" onclick="openClientModal()">+ Nouveau client</button>
-      <button class="btn btn-sm" onclick="logout()">Verrouiller</button>
+  <!-- Manifest PWA intégré en Data URI -->
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;France Konjac CRM&quot;,&quot;short_name&quot;:&quot;FK CRM&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#F4F6F9&quot;,&quot;theme_color&quot;:&quot;#0B203B&quot;}">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f3f8f1',
+              100: '#e2efe0',
+              200: '#c5dfc0',
+              300: '#9ec996',
+              400: '#7FB86E',
+              500: '#649e53',
+              600: '#4b7e3c',
+              700: '#163358',
+              800: '#0B203B',
+              900: '#071528',
+              950: '#040c18',
+            },
+            bordeaux: {
+              50: '#fdf2f3',
+              100: '#fae0e2',
+              200: '#f4c2c6',
+              500: '#9c242f',
+              600: '#6E141C',
+              700: '#570f15',
+            },
+            cream: {
+              50: '#fdfcf7',
+              100: '#f7f3e3',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4F6F9;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-in-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake { animation: shake 0.3s ease-in-out; }
+    .fk-logo-fallback {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      border-radius: 9999px;
+      background-color: #0B203B;
+      border: 3px solid #6E141C;
+      box-shadow: 0 0 0 2px #ffffff inset, 0 4px 10px rgba(0,0,0,0.2);
+      line-height: 1;
+      text-align: center;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col md:flex-row overflow-hidden">
+
+  <!-- ================= ÉCRAN DE VERROUILLAGE / CONNEXION PIN ================= -->
+  <div id="auth-lock-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-[#071528] via-[#0B203B] to-[#122b4d] text-white flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 fade-in">
+      <div class="text-center space-y-3">
+        <!-- Logo officiel France Konjac avec fallback SVG exact -->
+        <div class="w-24 h-24 mx-auto relative">
+          <img
+            src="france-konjac-192.png"
+            alt="France Konjac"
+            class="w-24 h-24 rounded-full object-cover shadow-xl border-2 border-white/80"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          >
+          <div class="fk-logo-fallback w-24 h-24">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-white mb-0.5" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 20c4.5-2.5 7-6.5 7-11-3.5 0-5.8 1.5-7 3.5-1.2-2-3.5-3.5-7-3.5 0 4.5 2.5 8.5 7 11z"/>
+              <path d="M12 20V7"/>
+            </svg>
+            <span class="text-white font-semibold text-xs tracking-wide">France</span>
+            <span class="text-[#7FB86E] font-bold text-xs tracking-wide">Konjac</span>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">France Konjac</h1>
+          <p class="text-sm text-slate-300">Saisissez votre code d'accès commercial</p>
+        </div>
+      </div>
+
+      <form onsubmit="submitPinForm(event)" class="space-y-4">
+        <div>
+          <label for="pin-input" class="sr-only">Code d'accès</label>
+          <input
+            type="password"
+            id="pin-input"
+            inputmode="numeric"
+            autocomplete="current-password"
+            maxlength="8"
+            placeholder="••••"
+            class="w-full text-center tracking-[0.55em] text-2xl font-bold py-3.5 px-4 rounded-2xl bg-slate-950/50 border border-white/20 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-[#7FB86E] transition"
+          >
+        </div>
+
+        <p id="pin-error" class="hidden text-center text-xs font-medium text-white bg-[#6E141C]/90 border border-bordeaux-200/40 rounded-xl py-2 px-3">
+          Code d'accès incorrect ou compte désactivé.
+        </p>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-[#7FB86E] hover:bg-[#6da75c] text-[#0B203B] font-bold text-sm shadow-lg transition active:scale-[0.99]">
+          Déverrouiller l'espace CRM
+        </button>
+      </form>
+
+      <!-- Clavier numérique tactile -->
+      <div class="grid grid-cols-3 gap-2.5 pt-1" id="pin-keypad">
+        <button type="button" onclick="appendPinDigit('1')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">1</button>
+        <button type="button" onclick="appendPinDigit('2')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">2</button>
+        <button type="button" onclick="appendPinDigit('3')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">3</button>
+        <button type="button" onclick="appendPinDigit('4')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">4</button>
+        <button type="button" onclick="appendPinDigit('5')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">5</button>
+        <button type="button" onclick="appendPinDigit('6')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">6</button>
+        <button type="button" onclick="appendPinDigit('7')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">7</button>
+        <button type="button" onclick="appendPinDigit('8')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">8</button>
+        <button type="button" onclick="appendPinDigit('9')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">9</button>
+        <button type="button" onclick="clearPinInput()" class="h-12 rounded-xl bg-white/5 hover:bg-white/15 text-xs font-semibold text-slate-200 transition active:scale-95">Effacer</button>
+        <button type="button" onclick="appendPinDigit('0')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-lg transition active:scale-95">0</button>
+        <button type="button" onclick="backspacePin()" class="h-12 rounded-xl bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-200 transition active:scale-95" aria-label="Corriger">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-[11px] text-center text-slate-300/70">
+        Accès local sécurisé par code PIN · Bécon-les-Granits (49)
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= SIDEBAR DESKTOP ================= -->
+  <aside class="hidden md:flex md:w-64 bg-[#0B203B] text-white flex-col flex-shrink-0 shadow-xl z-20 border-r border-[#6E141C]/40">
+    <div class="p-5 flex items-center gap-3 border-b border-white/10">
+      <div class="w-11 h-11 shrink-0 relative">
+        <img
+          src="france-konjac-192.png"
+          alt="France Konjac"
+          class="w-11 h-11 rounded-full object-cover shadow-md border border-white/70"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        >
+        <div class="fk-logo-fallback w-11 h-11">
+          <span class="text-white font-bold text-[8px]">France</span>
+          <span class="text-[#7FB86E] font-bold text-[8px]">Konjac</span>
+        </div>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight tracking-tight">France <span class="text-[#7FB86E]">Konjac</span></h1>
+        <p class="text-xs text-slate-300/80">CRM Commercial</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="desktop-nav"></nav>
+
+    <!-- Session utilisateur active (Desktop) -->
+    <div class="p-4 border-t border-white/10 space-y-3 bg-[#071528]/60">
+      <div id="session-card-desktop" class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-white truncate" id="session-user-name">—</p>
+            <p class="text-[11px] text-[#7FB86E] font-medium truncate" id="session-user-role">—</p>
+          </div>
+          <button onclick="lockSession()" title="Verrouiller / Déconnexion" class="p-2 rounded-xl bg-white/10 hover:bg-[#6E141C] text-slate-200 hover:text-white transition shrink-0">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="session-user-missions" class="flex flex-wrap gap-1 pt-0.5"></div>
+      </div>
+      <div class="text-[11px] text-slate-300/70 flex items-center justify-between pt-2 border-t border-white/10">
+        <span class="truncate" id="sidebar-company-city">Bécon-les-Granits (49)</span>
+        <span class="flex items-center gap-1 shrink-0">
+          <span class="w-2 h-2 rounded-full bg-[#7FB86E]"></span>
+          Local
+        </span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= HEADER MOBILE ================= -->
+  <header class="md:hidden bg-[#0B203B] text-white px-4 py-3 flex items-center justify-between shadow-md z-20 flex-shrink-0 gap-2 border-b-2 border-[#6E141C]">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 shrink-0 relative">
+        <img
+          src="france-konjac-192.png"
+          alt="France Konjac"
+          class="w-9 h-9 rounded-full object-cover border border-white/70"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        >
+        <div class="fk-logo-fallback w-9 h-9">
+          <span class="text-white font-bold text-[6px]">FR</span>
+          <span class="text-[#7FB86E] font-bold text-[6px]">KJ</span>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <h1 class="font-bold text-base leading-none truncate">France <span class="text-[#7FB86E]">Konjac</span></h1>
+        <p class="text-[11px] text-slate-300 mt-0.5 truncate" id="mobile-page-title">Fiches Clients</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <span class="hidden xs:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/10 text-slate-100 border border-white/15 max-w-[110px] truncate" id="mobile-user-badge">
+        —
+      </span>
+      <button onclick="lockSession()" title="Verrouiller" class="p-2 rounded-lg bg-white/10 hover:bg-[#6E141C] text-slate-100 transition">
+        <i data-lucide="lock" class="w-4 h-4"></i>
+      </button>
     </div>
   </header>
-  <div class="workspace">
-    <aside class="sidebar">
-      <button class="nav-btn active" data-t="dash" onclick="showTab('dash')">Tableau de bord</button>
-      <button class="nav-btn" data-t="crm" onclick="showTab('crm')">Clients &amp; Fiches</button>
-      <button class="nav-btn lead-only" data-t="equipe" onclick="showTab('equipe')">Analyse Commerciale</button>
-      <button class="nav-btn" data-t="stock" onclick="showTab('stock')">Stock produits finis</button>
-      <button class="nav-btn pdg-only" data-t="envois" onclick="showTab('envois')">Traçabilité Envois (PDG)</button>
-      <button class="nav-btn lead-only" data-t="rapports" onclick="showTab('rapports')">Rapports (M / A)</button>
-      <button class="nav-btn lead-only" data-t="admin" onclick="showTab('admin')">Équipe &amp; Tarifs</button>
-    </aside>
-    <main class="main">
-      <section id="tab-dash" class="panel">
-        <div class="grid" id="kpis"></div>
-        <div class="charts lead-only" id="prospection-charts">
-          <div class="card"><strong>Répartition prospections — Mois en cours</strong><div class="chart-box"><canvas id="c-prosp-month"></canvas></div></div>
-          <div class="card"><strong>Répartition prospections — Cumul année</strong><div class="chart-box"><canvas id="c-prosp-year"></canvas></div></div>
-        </div>
-        <div class="card"><strong>Relances à prévoir (urgentes / aujourd'hui)</strong><div id="due-list" style="margin-top:10px;font-size:13px"></div></div>
-        <div class="card"><strong>Croisement stock fini vs engagements</strong><div id="cross" style="margin-top:10px"></div></div>
-      </section>
-      <section id="tab-crm" class="panel" style="display:none"><div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-          <div><strong>Agences, contacts, relances &amp; journal de reprise</strong>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px"><span class="dot dot-green"></span> Actif <span class="dot dot-orange"></span> En attente <span class="dot dot-red"></span> Refus <span class="dot dot-grey"></span> Désactivé <span class="dot dot-black"></span> Indésirable</div>
+
+  <!-- ================= CONTENU PRINCIPAL ================= -->
+  <main class="flex-1 overflow-y-auto pb-24 md:pb-8 p-4 md:p-8" id="main-content">
+    
+    <!-- PAGE 1 : FICHES CLIENTS (HIÉRARCHIE CENTRALES + MAGASINS + CLIENTS DIRECTS) -->
+    <section id="page-clients" class="page-section space-y-6 fade-in">
+      
+      <!-- VUE 1A : VUE PRINCIPALE (CENTRALES & CLIENTS DIRECTS) -->
+      <div id="clients-overview" class="space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-[#0B203B]">Fiches Clients</h2>
+            <p class="text-sm text-slate-500">Centrales d'achat avec leurs magasins affiliés et clients directs indépendants</p>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-sm btn-konjac" onclick="openClientModal()">+ Nouveau client</button>
-            <button class="btn btn-sm" onclick="exportCSV()">Export CSV</button>
-            <button class="btn btn-sm" onclick="document.getElementById('csv-file').click()">Import CSV</button>
-            <input id="csv-file" type="file" accept=".csv,text/csv" style="display:none" onchange="importCSV(event)"/>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="openCentraleModal()" class="inline-flex items-center justify-center gap-2 bg-[#0B203B] hover:bg-[#163358] text-white px-4 py-2.5 rounded-xl font-medium text-sm shadow-sm transition active:scale-95">
+              <i data-lucide="building-2" class="w-4 h-4 text-[#7FB86E]"></i>
+              + Nouvelle Centrale / Réseau
+            </button>
+            <button onclick="openDirectModal()" class="inline-flex items-center justify-center gap-2 bg-[#6E141C] hover:bg-[#570f15] text-white px-4 py-2.5 rounded-xl font-medium text-sm shadow-sm transition active:scale-95">
+              <i data-lucide="store" class="w-4 h-4"></i>
+              + Nouveau Client Direct
+            </button>
           </div>
         </div>
-        <div class="form-grid" style="margin-bottom:12px">
-          <div><label>Commercial</label><select id="f-comm" onchange="render()"></select></div>
-          <div><label>Point / Statut</label><select id="f-statut" onchange="render()"><option value="">Tous</option><option value="Client actif">🟢 Client actif</option><option value="En attente de décision">🟠 En attente de décision</option><option value="Refus">🔴 Refus</option><option value="Désactivé">⚪ Désactivé</option><option value="Indésirable">⚫ Indésirable</option></select></div>
-          <div><label>Relance</label><select id="f-relance" onchange="render()"><option value="">Toutes</option><option value="due">À faire / en retard</option><option value="done">Relance déjà faite</option></select></div>
-          <div><label>Recherche</label><input id="f-search" type="text" placeholder="Agence, contact, ville, note..." oninput="render()"/></div>
+
+        <!-- Barre de recherche globale & filtres rapides -->
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="global-client-search" oninput="renderClientsOverview()" placeholder="Rechercher une centrale, un magasin affilié, un client direct ou une ville..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E] focus:bg-white transition">
+          </div>
+          <div class="flex bg-slate-100 p-1 rounded-xl gap-1" id="client-quick-filters">
+            <button onclick="setClientFilter('all')" data-filter="all" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-[#0B203B] shadow-sm">Tous</button>
+            <button onclick="setClientFilter('centrales')" data-filter="centrales" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Centrales d'achat</button>
+            <button onclick="setClientFilter('directs')" data-filter="directs" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Clients directs</button>
+          </div>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Point / Statut</th><th>Agence / Contact</th><th>Commercial</th><th>Dates &amp; Relances</th><th>Dernier écrit / reprise</th><th class="lead-only">Tarif HT</th><th>Actions</th></tr></thead><tbody id="crm-body"></tbody></table></div>
-      </div></section>
-      <section id="tab-equipe" class="panel lead-only" style="display:none">
-        <div class="card"><strong>Analyse commerciale &amp; continuité de portefeuille</strong><div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Commercial</th><th>Statut / But</th><th>Clients</th><th>🟢 Actifs</th><th>🟠 En attente</th><th>🔴 Refus</th><th>Relances prévues</th><th>Relances faites</th><th>Désact. / Indés.</th></tr></thead><tbody id="comm-body"></tbody></table></div></div>
-        <div class="charts"><div class="card"><strong>Prospections — Mois</strong><div class="chart-box"><canvas id="c-comm-month"></canvas></div></div><div class="card"><strong>Prospections — Année</strong><div class="chart-box"><canvas id="c-comm-year"></canvas></div></div></div>
-        <div class="charts"><div class="card"><strong>Par point couleur</strong><div class="chart-box"><canvas id="c-comm-orders"></canvas></div></div><div class="card"><strong>Relances prévues vs faites</strong><div class="chart-box"><canvas id="c-comm-relances"></canvas></div></div></div>
-      </section>
-      <section id="tab-stock" class="panel" style="display:none"><div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px"><strong>Stock produits finis</strong><button class="btn btn-sm btn-konjac pdg-only" onclick="openProductModal()">+ Nouveau produit</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Référence</th><th>Gamme</th><th>Stock</th><th class="lead-only">Revient HT</th><th class="lead-only">Revente HT</th><th class="lead-only">Marge</th><th class="pdg-only">Action</th></tr></thead><tbody id="stock-body"></tbody></table></div>
-      </div></section>
-      <section id="tab-envois" class="panel pdg-only" style="display:none">
-        <div class="charts"><div class="card"><strong>Évolution des envois</strong><div class="chart-box"><canvas id="c-envois-line"></canvas></div></div><div class="card"><strong>Répartition par destinataire</strong><div class="chart-box"><canvas id="c-envois-pie"></canvas></div></div></div>
-        <div class="card"><strong>Traçabilité des envois (PDG)</strong><table><thead><tr><th>Date</th><th>Destinataire</th><th>Colis</th><th>PV HT</th><th>CA HT</th></tr></thead><tbody id="envois-body"></tbody></table></div>
-      </section>
-      <section id="tab-rapports" class="panel lead-only" style="display:none">
-        <div class="charts"><div class="card"><strong>Adhésions vs appels</strong><div class="chart-box"><canvas id="c-evo"></canvas></div></div><div class="card"><strong>Par statut</strong><div class="chart-box"><canvas id="c-stat"></canvas></div></div><div class="card"><strong>Par réseau</strong><div class="chart-box"><canvas id="c-res"></canvas></div></div><div class="card"><strong>Stock vs Engagé</strong><div class="chart-box"><canvas id="c-stock"></canvas></div></div></div>
-      </section>
-      <section id="tab-admin" class="panel lead-only" style="display:none">
-        <div class="card"><strong>Fiche commercial — Inscription &amp; code d'accès</strong><form id="member-form" style="margin-top:10px"><input type="hidden" id="mem-idx"/><div class="form-grid"><div><label>Nom / Prénom *</label><input id="mem-name" required/></div><div><label>Statut</label><select id="mem-statut"><option>Salarié</option><option>Apprenti</option><option>Stagiaire</option></select></div><div><label>But</label><select id="mem-but"><option>Phoning</option><option>Déplacement</option><option>Salon</option><option>Présentation en magasin</option></select></div><div><label>Code PIN *</label><input id="mem-pin" type="text" inputmode="numeric" maxlength="8" required/></div><div><label class="check-row"><input id="mem-referent" type="checkbox" checked/> Référent clients</label></div></div><div style="display:flex;gap:8px;margin-top:12px"><button type="submit" class="btn btn-sm btn-konjac">Enregistrer</button><button type="button" class="btn btn-sm" onclick="resetMemberForm()">Annuler</button></div></form></div>
-        <div class="card"><strong>Fiches commerciaux</strong><div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Commercial</th><th>Statut</th><th>But</th><th>Référent</th><th>PIN</th><th>Accès</th><th>Actions</th></tr></thead><tbody id="admin-users"></tbody></table></div></div>
-        <div class="card lead-only"><strong>Grille tarifaire</strong><div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Référence</th><th>Gamme</th><th>Revient HT</th><th>Revente HT</th><th>Marge HT</th></tr></thead><tbody id="admin-tarifs"></tbody></table></div></div>
-      </section>
-    </main>
+
+        <!-- Section Centrales d'achat & Réseaux -->
+        <div id="section-centrales" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[#0B203B] flex items-center gap-2">
+              <i data-lucide="network" class="w-4 h-4 text-[#7FB86E]"></i>
+              Centrales d'achat & Réseaux
+            </h3>
+            <span class="text-xs text-slate-500 font-medium" id="count-centrales">0 réseau(x)</span>
+          </div>
+          <div id="centrales-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Section Clients Directs (Magasins locaux) -->
+        <div id="section-directs" class="space-y-3 pt-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[#6E141C] flex items-center gap-2">
+              <i data-lucide="store" class="w-4 h-4"></i>
+              Clients Directs (Magasins locaux)
+            </h3>
+            <span class="text-xs text-slate-500 font-medium" id="count-directs">0 magasin(s)</span>
+          </div>
+          <div id="directs-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- VUE 1B : VUE DÉTAILLÉE D'UNE CENTRALE (DRILL-DOWN) -->
+      <div id="centrale-detail-view" class="hidden space-y-6 fade-in">
+        <!-- Fil d'Ariane & Retour -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button onclick="closeCentraleDetail()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium shadow-sm transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              Retour aux Fiches Clients
+            </button>
+            <div class="hidden sm:flex items-center gap-1.5 text-sm text-slate-500">
+              <span>Fiches Clients</span>
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              <span class="font-bold text-[#0B203B]" id="detail-breadcrumb-name"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- En-tête Siège de la centrale -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/90 border-l-4 border-l-[#0B203B]">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="p-2 rounded-xl bg-[#0B203B] text-[#7FB86E]"><i data-lucide="building-2" class="w-5 h-5"></i></span>
+                <h2 class="text-2xl font-bold text-[#0B203B]" id="detail-centrale-name"></h2>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-brand-50 text-[#4b7e3c] border border-brand-200">Centrale d'achat</span>
+              </div>
+              <div class="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-slate-600 pt-1" id="detail-centrale-infos"></div>
+              <p class="text-sm text-slate-600 italic bg-slate-50 p-3 rounded-xl border border-slate-100 mt-2" id="detail-centrale-notes"></p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openCentraleModal(selectedCentraleId)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
+              </button>
+              <button onclick="deleteCentrale(selectedCentraleId)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-bordeaux-50 border border-bordeaux-200 text-[#6E141C] hover:bg-bordeaux-100 text-xs font-medium transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barre d'actions des magasins affiliés -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-[#0B203B] flex items-center gap-2">
+            Magasins rattachés
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#0B203B]/10 text-[#0B203B]" id="detail-stores-count">0</span>
+          </h3>
+          <button onclick="openStoreModal(selectedCentraleId)" class="inline-flex items-center justify-center gap-2 bg-[#0B203B] hover:bg-[#163358] text-white px-4 py-2.5 rounded-xl font-medium text-sm shadow-sm transition active:scale-95">
+            <i data-lucide="plus" class="w-4 h-4 text-[#7FB86E]"></i>
+            <span id="btn-add-store-label">Ajouter un magasin</span>
+          </button>
+        </div>
+
+        <!-- Recherche & filtre statut des magasins -->
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="store-search" oninput="renderCentraleStores()" placeholder="Rechercher un magasin, une ville ou un responsable..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E] focus:bg-white transition">
+          </div>
+          <select id="store-filter-status" onchange="renderCentraleStores()" class="sm:w-56 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E]">
+            <option value="">Tous les statuts</option>
+            <option value="Client">Clients fidélisés</option>
+            <option value="Prospect">Prospects</option>
+            <option value="En négociation">En négociation</option>
+          </select>
+        </div>
+
+        <!-- Liste des magasins affiliés -->
+        <div id="detail-stores-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+    </section>
+
+    <!-- PAGE 2 : ACTIVITÉ COMMERCIALE -->
+    <section id="page-activities" class="page-section hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-[#0B203B]">Activité commerciale</h2>
+          <p class="text-sm text-slate-500">Visites, animations dégustations, relances et commandes liées aux centrales, magasins ou clients directs</p>
+        </div>
+        <button onclick="openActivityModal()" class="inline-flex items-center justify-center gap-2 bg-[#0B203B] hover:bg-[#163358] text-white px-4 py-2.5 rounded-xl font-medium text-sm shadow-sm transition active:scale-95">
+          <i data-lucide="plus" class="w-4 h-4 text-[#7FB86E]"></i>
+          Nouvelle action
+        </button>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row gap-3">
+        <select id="activity-filter-status" onchange="renderActivities()" class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E]">
+          <option value="">Tous les statuts</option>
+          <option value="À faire">À faire</option>
+          <option value="En cours">En cours</option>
+          <option value="Terminé">Terminé</option>
+        </select>
+        <select id="activity-filter-type" onchange="renderActivities()" class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E]">
+          <option value="">Tous les types d'action</option>
+          <option value="Appel">Appel</option>
+          <option value="Visite magasin">Visite magasin</option>
+          <option value="Animation / Dégustation">Animation / Dégustation</option>
+          <option value="Commande">Commande</option>
+          <option value="Relance">Relance</option>
+          <option value="Prospection">Prospection</option>
+        </select>
+        <select id="activity-filter-member" onchange="renderActivities()" class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E]">
+          <option value="">Tous les membres</option>
+        </select>
+      </div>
+
+      <div id="activities-list" class="space-y-3"></div>
+    </section>
+
+    <!-- PAGE 3 : PRODUITS -->
+    <section id="page-products" class="page-section hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-[#0B203B]">Catalogue Produits</h2>
+          <p class="text-sm text-slate-500">Gammes Bio & Classique — Suivi des stocks en cartons</p>
+        </div>
+        <button onclick="openProductModal()" class="inline-flex items-center justify-center gap-2 bg-[#0B203B] hover:bg-[#163358] text-white px-4 py-2.5 rounded-xl font-medium text-sm shadow-sm transition active:scale-95">
+          <i data-lucide="plus" class="w-4 h-4 text-[#7FB86E]"></i>
+          Nouveau produit
+        </button>
+      </div>
+
+      <div id="stock-alert-banner" class="hidden bg-bordeaux-50 border border-bordeaux-200 rounded-2xl p-4 flex items-center gap-3 text-[#6E141C]">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-[#6E141C] flex-shrink-0"></i>
+        <p class="text-sm font-medium" id="stock-alert-text"></p>
+      </div>
+
+      <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- PAGE 4 : STATISTIQUES -->
+    <section id="page-stats" class="page-section hidden space-y-6 fade-in">
+      <div>
+        <h2 class="text-2xl font-bold text-[#0B203B]">Statistiques</h2>
+        <p class="text-sm text-slate-500">Pilotage du réseau, fidélisation et état des stocks</p>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 border-t-4 border-t-[#0B203B]">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Centrales actives</span>
+            <i data-lucide="building-2" class="w-4 h-4 text-[#0B203B]"></i>
+          </div>
+          <p class="text-2xl md:text-3xl font-bold text-[#0B203B]" id="kpi-centrales">0</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 border-t-4 border-t-[#6E141C]">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Points de vente</span>
+            <i data-lucide="store" class="w-4 h-4 text-[#6E141C]"></i>
+          </div>
+          <p class="text-2xl md:text-3xl font-bold text-[#0B203B]" id="kpi-total-stores">0</p>
+          <p class="text-[11px] text-slate-500 mt-1" id="kpi-stores-breakdown"></p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 border-t-4 border-t-blue-600">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Actions ce mois</span>
+            <i data-lucide="calendar-check" class="w-4 h-4 text-blue-600"></i>
+          </div>
+          <p class="text-2xl md:text-3xl font-bold text-[#0B203B]" id="kpi-actions">0</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 border-t-4 border-t-[#7FB86E]">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Valeur du stock HT</span>
+            <i data-lucide="package" class="w-4 h-4 text-[#7FB86E]"></i>
+          </div>
+          <p class="text-2xl md:text-3xl font-bold text-[#0B203B]" id="kpi-stock">0 €</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+          <h3 class="font-semibold text-[#0B203B] mb-4 text-sm">Clients vs Prospects par réseau</h3>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-networks"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+          <h3 class="font-semibold text-[#0B203B] mb-4 text-sm">Actions commerciales par type</h3>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-activities"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 lg:col-span-2">
+          <h3 class="font-semibold text-[#0B203B] mb-4 text-sm">Stock total (en cartons) par gamme</h3>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-stock-range"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5 : PARAMÉTRAGE -->
+    <section id="page-settings" class="page-section hidden space-y-6 fade-in">
+      <div>
+        <h2 class="text-2xl font-bold text-[#0B203B]">Paramétrage</h2>
+        <p class="text-sm text-slate-500">Informations France Konjac, équipe commerciale & sauvegardes JSON</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+          <div class="flex items-center gap-2 text-[#0B203B] font-semibold border-b border-slate-100 pb-3">
+            <i data-lucide="building-2" class="w-5 h-5 text-[#7FB86E]"></i>
+            <h3>Informations Entreprise</h3>
+          </div>
+          <form onsubmit="saveCompanySettings(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nom de l'entreprise</label>
+              <input type="text" id="setting-name" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E]">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Adresse</label>
+              <input type="text" id="setting-address" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E]">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Direction & Commercial</label>
+              <input type="text" id="setting-managers" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7FB86E]">
+            </div>
+            <button type="submit" class="w-full sm:w-auto bg-[#0B203B] hover:bg-[#163358] text-white px-5 py-2.5 rounded-xl text-sm font-medium transition">
+              Enregistrer les informations
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-5">
+          <div class="flex items-center gap-2 text-[#0B203B] font-semibold border-b border-slate-100 pb-3">
+            <i data-lucide="database" class="w-5 h-5 text-[#7FB86E]"></i>
+            <h3>Sauvegarde & Restauration (JSON)</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            L'ensemble de la hiérarchie (centrales, magasins affiliés, clients directs, activités, équipe et stocks) est enregistré localement dans votre navigateur. Exportez régulièrement une sauvegarde JSON pour archiver ou transférer vos données.
+          </p>
+          
+          <div class="space-y-3">
+            <button onclick="exportData()" class="w-full flex items-center justify-center gap-2 bg-[#0B203B] hover:bg-[#163358] text-white px-4 py-3 rounded-xl text-sm font-medium transition">
+              <i data-lucide="download" class="w-4 h-4 text-[#7FB86E]"></i>
+              Exporter les données (JSON)
+            </button>
+
+            <label class="w-full flex items-center justify-center gap-2 bg-brand-50 hover:bg-brand-100 text-[#0B203B] border border-brand-200 px-4 py-3 rounded-xl text-sm font-medium cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4 text-[#4b7e3c]"></i>
+              Importer une sauvegarde (JSON)
+              <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+            </label>
+
+            <hr class="border-slate-100 my-2">
+
+            <button onclick="openResetConfirm()" class="w-full flex items-center justify-center gap-2 bg-bordeaux-50 hover:bg-bordeaux-100 text-[#6E141C] border border-bordeaux-200 px-4 py-2.5 rounded-xl text-sm font-medium transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              Réinitialiser les données de démo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section Équipe & Accès commerciaux -->
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-brand-50 text-[#0B203B] flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-5 h-5 text-[#7FB86E]"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-[#0B203B]">Équipe & Accès commerciaux</h3>
+              <p class="text-xs text-slate-500">Gestion des codes PIN, statuts et missions terrain</p>
+            </div>
+          </div>
+          <button id="btn-add-team-member" onclick="openMemberModal()" class="inline-flex items-center justify-center gap-2 bg-[#0B203B] hover:bg-[#163358] text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-sm transition active:scale-95">
+            <i data-lucide="user-plus" class="w-4 h-4 text-[#7FB86E]"></i>
+            Ajouter un membre commercial
+          </button>
+        </div>
+
+        <div id="team-access-notice" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl px-4 py-3 flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 text-amber-600"></i>
+          <span>La modification, l'activation ou la suppression des accès équipe est réservée aux comptes de direction (PDG / Responsable commerciale).</span>
+        </div>
+
+        <div id="team-members-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= BARRE DE NAVIGATION MOBILE (BAS) ================= -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center h-16 z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]" id="mobile-nav"></nav>
+
+  <!-- ================= MODALES ================= -->
+
+  <!-- Modale Centrale / Réseau -->
+  <div id="modal-centrale" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-[#0B203B]" id="modal-centrale-title">Nouvelle Centrale / Réseau</h3>
+        <button onclick="closeModal('modal-centrale')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveCentrale(event)" class="p-5 space-y-4">
+        <input type="hidden" id="centrale-id">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Nom de la centrale / réseau *</label>
+            <input type="text" id="centrale-name" required placeholder="Ex: BIOCOOP, BIODIS, La Vie Claire..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Contact siège / Acheteur</label>
+            <input type="text" id="centrale-contact" placeholder="Ex: Service Achats Épicerie" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Téléphone siège</label>
+            <input type="tel" id="centrale-phone" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Email siège</label>
+            <input type="email" id="centrale-email" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Notes / Conditions nationales</label>
+            <textarea id="centrale-notes" rows="2" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-centrale')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#0B203B] hover:bg-[#163358] text-white shadow-sm">Enregistrer</button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
 
-<div id="client-modal" class="modal-backdrop"><div class="modal">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 id="modal-title" style="margin:0;color:var(--navy)">Fiche client</h3><button type="button" class="btn btn-sm" onclick="closeClientModal()">Fermer</button></div>
-  <form id="client-form"><input type="hidden" id="m-id"/><div class="form-grid">
-    <div><label>Agence / Magasin *</label><input id="m-nom" required/></div><div><label>Contact</label><input id="m-contact"/></div><div><label>Ville / Dpt</label><input id="m-ville"/></div><div><label>Réseau</label><input id="m-reseau"/></div>
-    <div><label>Commercial</label><select id="m-comm"></select></div>
-    <div><label>Statut</label><select id="m-statut"><option value="Client actif">🟢 Client actif</option><option value="En attente de décision">🟠 En attente de décision</option><option value="Refus">🔴 Refus</option><option value="Désactivé">⚪ Désactivé</option><option value="Indésirable">⚫ Indésirable</option></select></div>
-    <div><label>Date contact</label><input id="m-date-contact" type="date"/></div><div><label>Relance prévue</label><input id="m-date-relance-prevue" type="date"/></div><div><label>Relance faite</label><input id="m-date-relance-faite" type="date"/></div>
-    <div class="lead-only"><label>Tarif HT (€)</label><input id="m-tarif" type="number" step="0.01" value="24.00"/></div>
+  <!-- Modale Magasin affilié -->
+  <div id="modal-store" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-[#0B203B]" id="modal-store-title">Ajouter un magasin</h3>
+        <button onclick="closeModal('modal-store')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveStore(event)" class="p-5 space-y-4">
+        <input type="hidden" id="store-id">
+        <input type="hidden" id="store-centraleId">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Nom du magasin *</label>
+            <input type="text" id="store-name" required placeholder="Ex: Biocoop Angers Doutre" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Statut</label>
+            <select id="store-status" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+              <option value="Client">Client fidélisé</option>
+              <option value="Prospect">Prospect</option>
+              <option value="En négociation">En négociation</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Responsable rayon / Gérant</label>
+            <input type="text" id="store-contact" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Téléphone</label>
+            <input type="tel" id="store-phone" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Email</label>
+            <input type="email" id="store-email" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Ville / Adresse</label>
+            <input type="text" id="store-address" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Notes de prospection / suivi</label>
+            <textarea id="store-notes" rows="2" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-store')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#0B203B] hover:bg-[#163358] text-white shadow-sm">Enregistrer</button>
+        </div>
+      </form>
+    </div>
   </div>
-  <div style="margin-top:10px"><label>Synthèse</label><textarea id="m-commentaire"></textarea></div>
-  <div class="notes-box"><strong>Journal écrit</strong><div id="m-notes-list" style="margin-top:8px"></div><div style="margin-top:8px"><label>Nouvel écrit</label><textarea id="m-new-note"></textarea></div></div>
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn" onclick="closeClientModal()">Annuler</button><button type="submit" class="btn btn-konjac">Enregistrer</button></div>
-  </form>
-</div></div>
 
-<div id="product-modal" class="modal-backdrop"><div class="modal" style="max-width:560px">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 id="prod-modal-title" style="margin:0;color:var(--navy)">Fiche produit</h3><button type="button" class="btn btn-sm" onclick="closeProductModal()">Fermer</button></div>
-  <form id="product-form"><input type="hidden" id="p-idx"/><div class="form-grid">
-    <div><label>Référence *</label><input id="p-nom" required/></div><div><label>Gamme</label><select id="p-gamme"><option>Bio</option><option>Normal</option></select></div>
-    <div><label>Stock</label><input id="p-stock" type="number" min="0" value="0" required/></div><div><label>Revient HT</label><input id="p-revient" type="number" step="0.01" min="0" value="0" oninput="updateProdMargin()" required/></div><div><label>Revente HT</label><input id="p-revente" type="number" step="0.01" min="0" value="0" oninput="updateProdMargin()" required/></div>
+  <!-- Modale Client Direct -->
+  <div id="modal-direct" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-[#0B203B]" id="modal-direct-title">Nouveau Client Direct</h3>
+        <button onclick="closeModal('modal-direct')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveDirect(event)" class="p-5 space-y-4">
+        <input type="hidden" id="direct-id">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Nom du magasin / Épicerie *</label>
+            <input type="text" id="direct-name" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6E141C] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Statut</label>
+            <select id="direct-status" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6E141C] focus:outline-none">
+              <option value="Client">Client</option>
+              <option value="Prospect">Prospect</option>
+              <option value="En négociation">En négociation</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Contact principal</label>
+            <input type="text" id="direct-contact" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6E141C] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Téléphone</label>
+            <input type="tel" id="direct-phone" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6E141C] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Email</label>
+            <input type="email" id="direct-email" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6E141C] focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Ville / Adresse</label>
+            <input type="text" id="direct-address" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6E141C] focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Notes</label>
+            <textarea id="direct-notes" rows="2" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6E141C] focus:outline-none"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-direct')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#6E141C] hover:bg-[#570f15] text-white shadow-sm">Enregistrer</button>
+        </div>
+      </form>
+    </div>
   </div>
-  <div class="notes-box" style="margin-top:12px"><div id="p-margin-preview" style="font-size:13px;font-weight:700;color:var(--navy)">Marge HT : 0,00 € (0,0 %)</div></div>
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn" onclick="closeProductModal()">Annuler</button><button type="submit" class="btn btn-konjac">Enregistrer</button></div>
-  </form>
-</div></div>
 
-<div id="status-modal" class="modal-backdrop"><div class="modal" style="max-width:480px">
-  <h3 id="status-modal-title" style="margin:0 0 10px;color:var(--navy)">Mise à jour statut</h3>
-  <input type="hidden" id="s-id"/><input type="hidden" id="s-statut"/><label>Commentaire obligatoire *</label><textarea id="s-commentaire"></textarea>
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn" onclick="closeStatusModal()">Annuler</button><button type="button" class="btn btn-danger" onclick="confirmStatusChange()">Confirmer</button></div>
-</div></div>
+  <!-- Modale Activité Commerciale -->
+  <div id="modal-activity" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-[#0B203B]">Nouvelle action commerciale</h3>
+        <button onclick="closeModal('modal-activity')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveActivity(event)" class="p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Cible (Centrale, Magasin affilié ou Client direct) *</label>
+            <select id="activity-target" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Type d'action</label>
+            <select id="activity-type" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+              <option value="Visite magasin">Visite magasin</option>
+              <option value="Appel">Appel</option>
+              <option value="Animation / Dégustation">Animation / Dégustation</option>
+              <option value="Commande">Commande</option>
+              <option value="Relance">Relance</option>
+              <option value="Prospection">Prospection</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Date *</label>
+            <input type="date" id="activity-date" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Montant HT (€)</label>
+            <input type="number" step="0.01" min="0" id="activity-amount" placeholder="0.00" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Statut</label>
+            <select id="activity-status" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+              <option value="À faire">À faire</option>
+              <option value="En cours">En cours</option>
+              <option value="Terminé">Terminé</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Notes / Compte-rendu</label>
+            <textarea id="activity-notes" rows="3" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-activity')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#0B203B] hover:bg-[#163358] text-white shadow-sm">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-<script>
-const KEY='fk_crm_gh_v6',TODAY=new Date().toISOString().slice(0,10);
-const DEF={
-  users:[{name:'Nhung N’Guyen Déroche',role:'PDG',statutEmbauche:'Direction',butEmbauche:'Direction',referent:true,actif:true,pin:'2026'},{name:'Hélène MARIONNEAU',role:'COMMERCIAL',statutEmbauche:'Salarié',butEmbauche:'Déplacement',referent:true,actif:true,pin:'1405'}],
-  magasins:[
-    {id:'c1',nom:'Biocoop Angers Verneau',contact:'Sophie Laurent',ville:'Angers (49)',reseau:'Biocoop',comm:'Hélène MARIONNEAU',dateContact:'2026-12-12',dateRelancePrevue:'2026-12-22',dateRelanceFaite:'2026-12-14',statut:'Client actif',commentaire:'Accord 30 colis Bio.',tarif:24.5,notes:[{date:'2026-12-14',auteur:'Hélène MARIONNEAU',texte:'Accord confirmé.'}]},
-    {id:'c2',nom:'Biocoop Nantes Centre',contact:'Marc Moreau',ville:'Nantes (44)',reseau:'Biocoop',comm:'Hélène MARIONNEAU',dateContact:'2026-12-10',dateRelancePrevue:'2026-12-18',dateRelanceFaite:'',statut:'En attente de décision',commentaire:'Attente centrale.',tarif:24,notes:[]},
-    {id:'c3',nom:'Biodis Lyon Confluence',contact:'Claire Bernard',ville:'Lyon (69)',reseau:'Biodis',comm:'Hélène MARIONNEAU',dateContact:'2026-12-05',dateRelancePrevue:'',dateRelanceFaite:'2026-12-11',statut:'Refus',commentaire:'Refus tarif.',tarif:22.8,notes:[]}
-  ],
-  produits:[{nom:'Spaghetti Konjac',gamme:'Normal',stock:420,revient:14.2,revente:24.5},{nom:'Spaghetti Konjac',gamme:'Bio',stock:310,revient:16.8,revente:27.9},{nom:'Riz Konjac',gamme:'Normal',stock:285,revient:13.9,revente:24},{nom:'Riz Konjac',gamme:'Bio',stock:95,revient:16.4,revente:27.5},{nom:'Perles Konjac',gamme:'Normal',stock:190,revient:14.5,revente:24.8},{nom:'Perles Konjac',gamme:'Bio',stock:70,revient:17.1,revente:28.2},{nom:'Tagliatelles Konjac',gamme:'Normal',stock:240,revient:14.6,revente:24.9},{nom:'Tagliatelles Konjac',gamme:'Bio',stock:165,revient:17.2,revente:28.4}],
-  envois:[{date:'2026-09-14',dest:'Centrale Biocoop Ouest',colis:140,pv:24.5},{date:'2026-10-20',dest:'Centrale Biocoop Ouest',colis:190,pv:24},{date:'2026-11-12',dest:'Plateforme Biodis Sud',colis:110,pv:22.8}]
-};
-let db;try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){db=null}
-if(!db||!Array.isArray(db.users))db=JSON.parse(JSON.stringify(DEF));
-let me=null,charts={};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
-const resetData=()=>{try{localStorage.removeItem(KEY)}catch(e){}db=JSON.parse(JSON.stringify(DEF));alert('Réinitialisé (PDG: 2026 | Hélène: 1405).')};
-const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const isLead=()=>me?.role==='PDG'||me?.role==='COMMERCIAL';
-const getRefs=()=>db.users.filter(u=>u.referent!==false);
-function syncReferentSelects(){const r=getRefs().map(u=>u.name),f=document.getElementById('f-comm'),m=document.getElementById('m-comm'),pf=f.value,pm=m.value;f.innerHTML='<option value="">Tous</option>'+r.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');m.innerHTML=r.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(r.includes(pf))f.value=pf;if(r.includes(pm))m.value=pm}
-function applyRoleVisibility(){const p=me?.role==='PDG',l=isLead();document.querySelectorAll('.pdg-only').forEach(el=>el.style.display=p?(el.tagName==='TH'||el.tagName==='TD'?'table-cell':el.classList.contains('btn')?'inline-flex':'block'):'none');document.querySelectorAll('.lead-only').forEach(el=>el.style.display=l?(el.tagName==='TH'||el.tagName==='TD'?'table-cell':el.classList.contains('charts')?'grid':el.classList.contains('btn')?'inline-flex':'block'):'none')}
-function loginPin(pin){const u=db.users.find(x=>String(x.pin).trim()===String(pin).trim()&&x.actif!==false);if(!u){document.getElementById('auth-error').style.display='block';return}me=u;document.getElementById('auth-error').style.display='none';document.getElementById('auth-screen').style.display='none';document.getElementById('app-shell').style.display='flex';document.getElementById('user-label').textContent=`France Konjac — ${u.name} (${u.role})`;showTab('dash')}
-function logout(){me=null;document.getElementById('pin-input').value='';document.getElementById('app-shell').style.display='none';document.getElementById('auth-screen').style.display='flex'}
-document.getElementById('auth-form').addEventListener('submit',e=>{e.preventDefault();loginPin(document.getElementById('pin-input').value)});
-function showTab(t){if(t==='envois'&&me?.role!=='PDG')t='dash';if((t==='equipe'||t==='rapports'||t==='admin')&&!isLead())t='dash';document.querySelectorAll('.panel').forEach(p=>p.style.display='none');document.getElementById('tab-'+t).style.display='block';document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.t===t));applyRoleVisibility();render();if(t==='dash'&&isLead())drawProspectionCharts();if(t==='rapports'&&isLead())drawRapports();if(t==='envois'&&me?.role==='PDG')drawEnvois();if(t==='equipe'&&isLead())drawEquipe()}
-const norm=s=>s==='Accord de commande'||s==='Actif'?'Client actif':s==='En attente de commande'?'En attente de décision':s==='Refus de commande'?'Refus':(s||'En attente de décision');
-const dot=s=>norm(s)==='Client actif'?'dot-green':norm(s)==='En attente de décision'?'dot-orange':norm(s)==='Refus'?'dot-red':norm(s)==='Indésirable'?'dot-black':'dot-grey';
-function makeChart(id,cfg){if(typeof Chart==='undefined')return;const el=document.getElementById(id);if(!el)return;if(charts[id])charts[id].destroy();charts[id]=new Chart(el,cfg)}
-function render(){
-  if(!me)return;syncReferentSelects();const ms=db.magasins.map(m=>({...m,statut:norm(m.statut)}));
-  const due=ms.filter(m=>m.dateRelancePrevue&&m.dateRelancePrevue<=TODAY&&!m.dateRelanceFaite&&m.statut!=='Désactivé'&&m.statut!=='Indésirable');
-  document.getElementById('kpis').innerHTML=[['Fiches',ms.length],['🟢 Actifs',ms.filter(m=>m.statut==='Client actif').length],['🟠 Attente',ms.filter(m=>m.statut==='En attente de décision').length],['🔴 Refus',ms.filter(m=>m.statut==='Refus').length],['Relances dues',due.length],['Stock colis',db.produits.reduce((s,p)=>s+Number(p.stock||0),0)]].map(([l,v])=>`<div class="card" style="margin:0"><div style="font-size:12px;color:var(--muted);font-weight:600">${l}</div><div style="font-size:24px;font-weight:800;color:var(--navy);margin-top:4px">${v}</div></div>`).join('');
-  document.getElementById('due-list').innerHTML=due.length?due.map(m=>`<div style="padding:8px 0;border-bottom:1px solid #EDF1F6;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><button class="client-link" onclick="openClientModal('${esc(m.id)}')">${esc(m.nom)}</button> <span class="due">(${esc(m.dateRelancePrevue)})</span></div><button class="btn btn-sm btn-konjac" onclick="markRelanceDone('${esc(m.id)}')">Marquer faite</button></div>`).join(''):'<span style="color:var(--muted)">Aucune relance en retard.</span>';
-  const low=db.produits.filter(p=>Number(p.stock)<100);
-  document.getElementById('cross').innerHTML=low.length?low.map(p=>`<div><strong>${esc(p.nom)} (${esc(p.gamme)})</strong> — <span class="due">${p.stock} colis</span></div>`).join(''):'<span style="color:var(--dot-green);font-weight:600">Stocks OK.</span>';
-  const fc=document.getElementById('f-comm').value,fs=document.getElementById('f-statut').value,fr=document.getElementById('f-relance').value,q=document.getElementById('f-search').value.toLowerCase().trim();
-  const list=ms.filter(m=>(!fc||m.comm===fc)&&(!fs||m.statut===fs)&&(!(fr==='due'&&!(m.dateRelancePrevue&&m.dateRelancePrevue<=TODAY&&!m.dateRelanceFaite)))&&(!(fr==='done'&&!m.dateRelanceFaite))&&(!q|[m.nom,m.contact,m.ville,m.reseau,m.comm,m.commentaire,...(m.notes||[]).map(n=>n.texte)].join(' ').toLowerCase().includes(q)));
-  document.getElementById('crm-body').innerHTML=list.map(m=>{const ln=(m.notes||[]).slice(-1)[0];const d=m.dateRelancePrevue&&m.dateRelancePrevue<=TODAY&&!m.dateRelanceFaite;return`<tr><td><span class="status-cell"><span class="dot ${dot(m.statut)}"></span>${esc(m.statut)}</span></td><td><button class="client-link" onclick="openClientModal('${esc(m.id)}')">${esc(m.nom)}</button><div style="color:var(--muted);font-size:11.5px">${esc(m.contact||'')} · ${esc(m.ville||'')}</div></td><td>${esc(m.comm||'')}</td><td><div>Contact: ${esc(m.dateContact||'—')}</div><div class="${d?'due':''}">Relance: ${esc(m.dateRelancePrevue||'—')}</div><div style="color:var(--dot-green)">Faite: ${esc(m.dateRelanceFaite||'—')}</div></td><td>${ln?`<strong>${esc(ln.date)}</strong>: ${esc(ln.texte)}`:esc(m.commentaire||'—')}</td><td class="lead-only" style="${isLead()?'':'display:none'}">${Number(m.tarif||0).toFixed(2)} €</td><td><div class="row-actions"><button class="btn btn-sm" onclick="openClientModal('${esc(m.id)}')">Ouvrir</button><button class="btn btn-sm btn-warn" onclick="openStatusModal('${esc(m.id)}','Désactivé')">Désact.</button><button class="btn btn-sm btn-danger" onclick="openStatusModal('${esc(m.id)}','Indésirable')">Indés.</button></div></td></tr>`}).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted)">Aucune fiche.</td></tr>';
-  document.getElementById('stock-body').innerHTML=db.produits.map((p,i)=>`<tr><td><strong>${esc(p.nom)}</strong></td><td>${esc(p.gamme)}</td><td class="${p.stock<100?'due':''}">${p.stock} colis</td><td class="lead-only" style="${isLead()?'':'display:none'}">${Number(p.revient||0).toFixed(2)} €</td><td class="lead-only" style="${isLead()?'':'display:none'}">${Number(p.revente||0).toFixed(2)} €</td><td class="lead-only" style="${isLead()?'':'display:none'}">${(p.revente-p.revient).toFixed(2)} €</td><td class="pdg-only" style="${me.role==='PDG'?'':'display:none'}"><button class="btn btn-sm" onclick="openProductModal(${i})">Modifier</button></td></tr>`).join('');
-  document.getElementById('envois-body').innerHTML=db.envois.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.dest)}</td><td>${e.colis}</td><td>${Number(e.pv).toFixed(2)} €</td><td><strong>${(e.colis*e.pv).toFixed(2)} €</strong></td></tr>`).join('');
-  document.getElementById('admin-users').innerHTML=db.users.map((u,i)=>`<tr><td><strong>${esc(u.name)}</strong> (${esc(u.role)})</td><td>${esc(u.statutEmbauche||'—')}</td><td>${esc(u.butEmbauche||'—')}</td><td>${u.referent!==false?'Oui':'Non'}</td><td><code>${esc(u.pin)}</code></td><td>${u.actif!==false?'Actif':'Désactivé'}</td><td><button class="btn btn-sm" onclick="editMember(${i})">Modifier</button>${u.role!=='PDG'?` <button class="btn btn-sm" onclick="toggleMember(${i})">${u.actif!==false?'Désactiver':'Activer'}</button>`:''}</td></tr>`).join('');
-  document.getElementById('admin-tarifs').innerHTML=db.produits.map(p=>`<tr><td>${esc(p.nom)}</td><td>${esc(p.gamme)}</td><td>${Number(p.revient).toFixed(2)} €</td><td>${Number(p.revente).toFixed(2)} €</td><td><strong>${(p.revente-p.revient).toFixed(2)} €</strong></td></tr>`).join('');
-  document.getElementById('comm-body').innerHTML=db.users.map(u=>{const o=ms.filter(m=>m.comm===u.name);return`<tr><td><strong>${esc(u.name)}</strong></td><td>${esc(u.statutEmbauche||'')} / ${esc(u.butEmbauche||'')}</td><td>${o.length}</td><td>${o.filter(m=>m.statut==='Client actif').length}</td><td>${o.filter(m=>m.statut==='En attente de décision').length}</td><td>${o.filter(m=>m.statut==='Refus').length}</td><td>${o.filter(m=>m.dateRelancePrevue).length}</td><td>${o.filter(m=>m.dateRelanceFaite).length}</td><td>${o.filter(m=>m.statut==='Désactivé'||m.statut==='Indésirable').length}</td></tr>`}).join('');
-}
-function markRelanceDone(id){const m=db.magasins.find(x=>x.id===id);if(!m)return;m.dateRelanceFaite=TODAY;(m.notes=m.notes||[]).push({date:TODAY,auteur:me.name,texte:'Relance effectuée.'});save();render()}
-function openClientModal(id){syncReferentSelects();const m=id?db.magasins.find(x=>x.id===id):null;document.getElementById('modal-title').textContent=m?'Fiche client — '+m.nom:'Nouveau client';['m-id','m-nom','m-contact','m-ville','m-reseau','m-comm','m-statut','m-date-contact','m-date-relance-prevue','m-date-relance-faite','m-tarif','m-commentaire'].forEach(k=>{const el=document.getElementById(k);const map={'m-id':m?.id||'','m-nom':m?.nom||'','m-contact':m?.contact||'','m-ville':m?.ville||'','m-reseau':m?.reseau||'','m-comm':m?.comm||me?.name||'','m-statut':m?norm(m.statut):'En attente de décision','m-date-contact':m?.dateContact||TODAY,'m-date-relance-prevue':m?.dateRelancePrevue||'','m-date-relance-faite':m?.dateRelanceFaite||'','m-tarif':m?Number(m.tarif||24).toFixed(2):'24.00','m-commentaire':m?.commentaire||''};el.value=map[k]});document.getElementById('m-new-note').value='';document.getElementById('m-notes-list').innerHTML=(m?.notes||[]).length?m.notes.slice().reverse().map(n=>`<div class="note-item"><div class="note-meta">${esc(n.date)} — ${esc(n.auteur)}</div><div>${esc(n.texte)}</div></div>`).join(''):'<div style="font-size:12px;color:var(--muted)">Aucun écrit.</div>';document.getElementById('client-modal').style.display='flex'}
-function closeClientModal(){document.getElementById('client-modal').style.display='none'}
-document.getElementById('client-form').addEventListener('submit',e=>{e.preventDefault();const id=document.getElementById('m-id').value,nt=document.getElementById('m-new-note').value.trim();const d={id:id||'c'+Date.now(),nom:document.getElementById('m-nom').value.trim(),contact:document.getElementById('m-contact').value.trim(),ville:document.getElementById('m-ville').value.trim(),reseau:document.getElementById('m-reseau').value.trim(),comm:document.getElementById('m-comm').value,statut:document.getElementById('m-statut').value,dateContact:document.getElementById('m-date-contact').value,dateRelancePrevue:document.getElementById('m-date-relance-prevue').value,dateRelanceFaite:document.getElementById('m-date-relance-faite').value,tarif:parseFloat(document.getElementById('m-tarif').value)||0,commentaire:document.getElementById('m-commentaire').value.trim()};if(id){const ex=db.magasins.find(x=>x.id===id);if(ex){d.notes=ex.notes||[];if(nt)d.notes.push({date:TODAY,auteur:me.name,texte:nt});Object.assign(ex,d)}}else{d.notes=nt?[{date:TODAY,auteur:me.name,texte:nt}]:[];db.magasins.unshift(d)}save();closeClientModal();render()});
-function openStatusModal(id,s){document.getElementById('s-id').value=id;document.getElementById('s-statut').value=s;document.getElementById('status-modal-title').textContent='Passer en « '+s+' »';document.getElementById('s-commentaire').value='';document.getElementById('status-modal').style.display='flex'}
-function closeStatusModal(){document.getElementById('status-modal').style.display='none'}
-function confirmStatusChange(){const id=document.getElementById('s-id').value,s=document.getElementById('s-statut').value,c=document.getElementById('s-commentaire').value.trim();if(!c){alert('Motif obligatoire.');return}const m=db.magasins.find(x=>x.id===id);if(m){m.statut=s;m.commentaire=c;(m.notes=m.notes||[]).push({date:TODAY,auteur:me.name,texte:`[${s}] ${c}`});save()}closeStatusModal();render()}
-function updateProdMargin(){const r=parseFloat(document.getElementById('p-revient').value)||0,v=parseFloat(document.getElementById('p-revente').value)||0,mg=v-r;document.getElementById('p-margin-preview').textContent=`Marge HT : ${mg.toFixed(2)} € (${v>0?(mg/v*100).toFixed(1):'0.0'} %)`}
-function openProductModal(i){const p=i!==undefined?db.produits[i]:null;document.getElementById('p-idx').value=p!==null?String(i):'';document.getElementById('prod-modal-title').textContent=p?'Modifier — '+p.nom:'Nouveau produit';document.getElementById('p-nom').value=p?.nom||'';document.getElementById('p-gamme').value=p?.gamme||'Bio';document.getElementById('p-stock').value=p?.stock??0;document.getElementById('p-revient').value=p?.revient??0;document.getElementById('p-revente').value=p?.revente??0;updateProdMargin();document.getElementById('product-modal').style.display='flex'}
-function closeProductModal(){document.getElementById('product-modal').style.display='none'}
-document.getElementById('product-form').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('p-idx').value,o={nom:document.getElementById('p-nom').value.trim(),gamme:document.getElementById('p-gamme').value,stock:parseInt(document.getElementById('p-stock').value,10)||0,revient:parseFloat(document.getElementById('p-revient').value)||0,revente:parseFloat(document.getElementById('p-revente').value)||0};if(i!=='')db.produits[Number(i)]=o;else db.produits.push(o);save();closeProductModal();render()});
-function resetMemberForm(){['mem-idx','mem-name','mem-pin'].forEach(id=>document.getElementById(id).value='');document.getElementById('mem-statut').value='Salarié';document.getElementById('mem-but').value='Phoning';document.getElementById('mem-referent').checked=true}
-function editMember(i){const u=db.users[i];document.getElementById('mem-idx').value=String(i);document.getElementById('mem-name').value=u.name;document.getElementById('mem-statut').value=u.statutEmbauche||'Salarié';document.getElementById('mem-but').value=u.butEmbauche||'Phoning';document.getElementById('mem-pin').value=u.pin;document.getElementById('mem-referent').checked=u.referent!==false}
-function toggleMember(i){db.users[i].actif=!(db.users[i].actif!==false);save();render()}
-document.getElementById('member-form').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('mem-idx').value,o={name:document.getElementById('mem-name').value.trim(),role:i!==''?db.users[Number(i)].role:'COMMERCIAL',statutEmbauche:document.getElementById('mem-statut').value,butEmbauche:document.getElementById('mem-but').value,pin:document.getElementById('mem-pin').value.trim(),referent:document.getElementById('mem-referent').checked,actif:true};if(i!=='')db.users[Number(i)]=o;else db.users.push(o);save();resetMemberForm();render()});
-const cnt=l=>['Client actif','En attente de décision','Refus'].map(s=>l.filter(m=>norm(m.statut)===s).length);
-function drawProspectionCharts(){const m=TODAY.slice(0,7),y=TODAY.slice(0,4),l=['Actifs','Attente','Refus'],c=['#16A34A','#EA580C','#DC2626'];makeChart('c-prosp-month',{type:'doughnut',data:{labels:l,datasets:[{data:cnt(db.magasins.filter(x=>(x.dateContact||'').startsWith(m))),backgroundColor:c}]},options:{maintainAspectRatio:false}});makeChart('c-prosp-year',{type:'doughnut',data:{labels:l,datasets:[{data:cnt(db.magasins.filter(x=>(x.dateContact||'').startsWith(y))),backgroundColor:c}]},options:{maintainAspectRatio:false}})}
-function drawEquipe(){const l=db.users.map(u=>u.name),m=TODAY.slice(0,7),y=TODAY.slice(0,4);makeChart('c-comm-month',{type:'bar',data:{labels:l,datasets:[{label:'Mois',data:l.map(n=>db.magasins.filter(x=>x.comm===n&&(x.dateContact||'').startsWith(m)).length),backgroundColor:'#081B38'}]},options:{maintainAspectRatio:false}});makeChart('c-comm-year',{type:'bar',data:{labels:l,datasets:[{label:'Année',data:l.map(n=>db.magasins.filter(x=>x.comm===n&&(x.dateContact||'').startsWith(y)).length),backgroundColor:'#7DA663'}]},options:{maintainAspectRatio:false}});makeChart('c-comm-orders',{type:'pie',data:{labels:['Actifs','Attente','Refus'],datasets:[{data:cnt(db.magasins),backgroundColor:['#16A34A','#EA580C','#DC2626']}]},options:{maintainAspectRatio:false}});makeChart('c-comm-relances',{type:'bar',data:{labels:l,datasets:[{label:'Prévues',data:l.map(n=>db.magasins.filter(x=>x.comm===n&&x.dateRelancePrevue).length),backgroundColor:'#EA580C'},{label:'Faites',data:l.map(n=>db.magasins.filter(x=>x.comm===n&&x.dateRelanceFaite).length),backgroundColor:'#16A34A'}]},options:{maintainAspectRatio:false}})}
-function drawEnvois(){makeChart('c-envois-line',{type:'line',data:{labels:db.envois.map(e=>e.date),datasets:[{label:'Colis',data:db.envois.map(e=>e.colis),borderColor:'#081B38',tension:.3}]},options:{maintainAspectRatio:false}});const b={};db.envois.forEach(e=>b[e.dest]=(b[e.dest]||0)+e.colis);makeChart('c-envois-pie',{type:'doughnut',data:{labels:Object.keys(b),datasets:[{data:Object.values(b),backgroundColor:['#081B38','#7DA663','#8B151A','#EA580C']}]},options:{maintainAspectRatio:false}})}
-function drawRapports(){makeChart('c-evo',{type:'bar',data:{labels:['Actifs','Attente','Refus'],datasets:[{label:'Contacts',data:cnt(db.magasins),backgroundColor:['#16A34A','#EA580C','#DC2626']}]},options:{maintainAspectRatio:false}});makeChart('c-stat',{type:'doughnut',data:{labels:['Actifs','Attente','Refus'],datasets:[{data:cnt(db.magasins),backgroundColor:['#16A34A','#EA580C','#DC2626']}]},options:{maintainAspectRatio:false}});const r={};db.magasins.forEach(m=>{const k=m.reseau||'Autre';r[k]=(r[k]||0)+1});makeChart('c-res',{type:'pie',data:{labels:Object.keys(r),datasets:[{data:Object.values(r),backgroundColor:['#081B38','#7DA663','#8B151A','#EA580C']}]},options:{maintainAspectRatio:false}});makeChart('c-stock',{type:'bar',data:{labels:db.produits.map(p=>`${p.nom} (${p.gamme})`),datasets:[{label:'Stock',data:db.produits.map(p=>p.stock),backgroundColor:'#7DA663'}]},options:{maintainAspectRatio:false}})}
-function exportCSV(){const rows=[['Nom','Contact','Ville','Reseau','Commercial','Statut','DateContact','DateRelancePrevue','DateRelanceFaite','Tarif','Commentaire'],...db.magasins.map(m=>[m.nom,m.contact,m.ville,m.reseau,m.comm,m.statut,m.dateContact,m.dateRelancePrevue,m.dateRelanceFaite,m.tarif,m.commentaire].map(v=>`"${String(v||'').replace(/"/g,'""')}"`))];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8;'}));a.download='france-konjac-clients.csv';a.click()}
-function importCSV(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{String(r.result||'').split(/\r?\n/).slice(1).filter(Boolean).forEach(l=>{const c=l.split(';').map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"'));if(c[0])db.magasins.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,5),nom:c[0],contact:c[1]||'',ville:c[2]||'',reseau:c[3]||'',comm:c[4]||me.name,statut:c[5]||'En attente de décision',dateContact:c[6]||TODAY,dateRelancePrevue:c[7]||'',dateRelanceFaite:c[8]||'',tarif:parseFloat(c[9])||24,commentaire:c[10]||'',notes:[]})});save();render();ev.target.value=''};r.readAsText(f,'utf-8')}
-</script>
+  <!-- Modale Nouveau Produit -->
+  <div id="modal-product" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-[#0B203B]">Nouveau produit</h3>
+        <button onclick="closeModal('modal-product')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveProduct(event)" class="p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Référence *</label>
+            <input type="text" id="product-ref" required placeholder="FK-BIO-..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Gamme</label>
+            <select id="product-range" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+              <option value="Bio">Bio</option>
+              <option value="Classique">Classique</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Nom du produit *</label>
+            <input type="text" id="product-name" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Conditionnement</label>
+            <input type="text" id="product-packaging" value="Carton de 12 sachets" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Prix HT / carton (€) *</label>
+            <input type="number" step="0.01" min="0" id="product-price" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Stock initial</label>
+            <input type="number" min="0" id="product-stock" value="20" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Seuil d'alerte</label>
+            <input type="number" min="0" id="product-alert" value="15" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-product')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#0B203B] hover:bg-[#163358] text-white shadow-sm">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Membre Commercial -->
+  <div id="modal-member" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-[#0B203B]" id="modal-member-title">Nouveau membre commercial</h3>
+        <button onclick="closeModal('modal-member')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveMember(event)" class="p-5 space-y-4">
+        <input type="hidden" id="member-id">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Nom / Prénom *</label>
+            <input type="text" id="member-name" required placeholder="Ex: Camille Bernard" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Code d'accès (PIN) *</label>
+            <input type="text" id="member-code" inputmode="numeric" minlength="4" maxlength="8" required placeholder="Ex: 4812" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono tracking-wider focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+            <p class="text-[11px] text-slate-400 mt-1">4 chiffres minimum, unique par membre.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Statut *</label>
+            <select id="member-status" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#7FB86E] focus:outline-none">
+              <option value="Employé(e)">Employé(e)</option>
+              <option value="Stagiaire">Stagiaire</option>
+              <option value="Apprenti(e)">Apprenti(e)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-2">Missions affectées</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="member-missions-checkboxes">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm cursor-pointer hover:bg-brand-50/60">
+                <input type="checkbox" value="Commerce" class="member-mission-cb rounded text-[#0B203B] focus:ring-[#7FB86E]">
+                <span>Commerce</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm cursor-pointer hover:bg-brand-50/60">
+                <input type="checkbox" value="Prospection" class="member-mission-cb rounded text-[#0B203B] focus:ring-[#7FB86E]">
+                <span>Prospection</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm cursor-pointer hover:bg-brand-50/60">
+                <input type="checkbox" value="Démarche magasin" class="member-mission-cb rounded text-[#0B203B] focus:ring-[#7FB86E]">
+                <span>Démarche magasin</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm cursor-pointer hover:bg-brand-50/60">
+                <input type="checkbox" value="Mise en rayon et présentation magasin" class="member-mission-cb rounded text-[#0B203B] focus:ring-[#7FB86E]">
+                <span>Mise en rayon et présentation magasin</span>
+              </label>
+              <label class="sm:col-span-2 flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm cursor-pointer hover:bg-brand-50/60">
+                <input type="checkbox" value="Salon/Foire" class="member-mission-cb rounded text-[#0B203B] focus:ring-[#7FB86E]">
+                <span>Salon/Foire</span>
+              </label>
+            </div>
+          </div>
+          <div class="sm:col-span-2 flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <p class="text-sm font-medium text-slate-800">Compte actif</p>
+              <p class="text-xs text-slate-500">Autorise la connexion par code PIN</p>
+            </div>
+            <input type="checkbox" id="member-active" checked class="w-4 h-4 rounded text-[#0B203B] focus:ring-[#7FB86E]">
+          </div>
+        </div>
+        <p id="member-form-error" class="hidden text-xs font-medium text-[#6E141C] bg-bordeaux-50 border border-bordeaux-200 rounded-xl px-3 py-2"></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-member')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#0B203B] hover:bg-[#163358] text-white shadow-sm">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale de Confirmation personnalisée -->
+  <div id="modal-confirm" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 fade-in text-center space-y-4">
+      <div class="w-12 h-12 rounded-full bg-bordeaux-50 text-[#6E141C] flex items-center justify-center mx-auto">
+        <i data-lucide="alert-circle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="font-bold text-[#0B203B] text-lg" id="confirm-title">Confirmation</h3>
+        <p class="text-sm text-slate-500 mt-1" id="confirm-message"></p>
+      </div>
+      <div class="flex gap-3 justify-center pt-2">
+        <button onclick="closeModal('modal-confirm')" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Annuler</button>
+        <button id="confirm-btn-yes" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium bg-[#6E141C] hover:bg-[#570f15] text-white transition">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notification -->
+  <div id="toast" class="fixed top-4 right-4 z-[60] hidden transform transition-all duration-300 translate-y-[-20px] opacity-0">
+    <div class="bg-[#0B203B] text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-[#7FB86E]/40">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-[#7FB86E]"></i>
+      <span id="toast-message">Action effectuée</span>
+    </div>
+  </div>
+
+  <!-- ================= LOGIQUE JAVASCRIPT ================= -->
+  <script>
+    const STORAGE_KEY = 'france_konjac_crm_v3_officiel';
+    const SESSION_KEY = 'france_konjac_crm_session_user_id';
+
+    const DEFAULT_USERS = [
+      {
+        id: 'usr_nhung',
+        name: "Nhung N'Guyen Déroche",
+        role: 'PDG',
+        accessLevel: 'admin',
+        pin: '2026',
+        status: null,
+        missions: ['Commerce', 'Prospection', 'Salon/Foire'],
+        active: true,
+        systemAccount: true
+      },
+      {
+        id: 'usr_helene',
+        name: 'Hélène Marionneau',
+        role: 'Responsable commerciale',
+        accessLevel: 'admin',
+        pin: '1405',
+        status: null,
+        missions: ['Commerce', 'Prospection', 'Démarche magasin', 'Mise en rayon et présentation magasin', 'Salon/Foire'],
+        active: true,
+        systemAccount: true
+      }
+    ];
+
+    const DEFAULT_DATA = {
+      settings: {
+        name: 'France Konjac',
+        address: 'Avenue de la Clercière, 49370 Bécon-les-Granits',
+        managers: "Nhung N'Guyen Déroche / Hélène Marionneau"
+      },
+      users: structuredClone(DEFAULT_USERS),
+      centrales: [
+        {
+          id: 'ct_biocoop',
+          name: 'BIOCOOP',
+          contact: 'Sophie Laurent (Achats Épicerie Ouest)',
+          phone: '02 99 00 11 22',
+          email: 'achats.ouest@biocoop-exemple.fr',
+          notes: 'Réseau prioritaire. Accord cadre régional actif sur la gamme Bio.'
+        },
+        {
+          id: 'ct_biodis',
+          name: 'BIODIS',
+          contact: 'Marc Dubois (Plateforme Centre-Ouest)',
+          phone: '02 41 88 54 10',
+          email: 'm.dubois@biodis-exemple.fr',
+          notes: 'Plateforme logistique. Commandes mensuelles par palettes complètes.'
+        }
+      ],
+      affiliatedStores: [
+        {
+          id: 'st_1',
+          centraleId: 'ct_biocoop',
+          name: 'Biocoop Angers Doutre',
+          address: 'Boulevard Henri Arnauld, 49100 Angers',
+          contact: 'Claire Moreau',
+          phone: '02 41 20 11 22',
+          email: 'doutre@biocoop-angers.fr',
+          status: 'Client',
+          notes: 'Très bonne rotation sur les nouilles et le riz Bio.'
+        },
+        {
+          id: 'st_2',
+          centraleId: 'ct_biocoop',
+          name: 'Biocoop Angers Saint-Serge',
+          address: 'Avenue Jean Joxé, 49100 Angers',
+          contact: 'Thomas Lefèvre',
+          phone: '02 41 34 55 66',
+          email: 'stserge@biocoop-angers.fr',
+          status: 'Client',
+          notes: 'Animation dégustation validée pour le trimestre prochain.'
+        },
+        {
+          id: 'st_3',
+          centraleId: 'ct_biocoop',
+          name: 'Biocoop Beaucouzé',
+          address: 'Rue du Grand Launay, 49070 Beaucouzé',
+          contact: 'Julie Bernard',
+          phone: '02 41 48 77 88',
+          email: 'beaucouze@biocoop-exemple.fr',
+          status: 'Prospect',
+          notes: 'Échantillons déposés, à relancer la semaine prochaine.'
+        },
+        {
+          id: 'st_4',
+          centraleId: 'ct_biocoop',
+          name: 'Biocoop Tiercé',
+          address: 'ZA Les Landes, 49125 Tiercé',
+          contact: 'Antoine Girard',
+          phone: '02 41 31 99 00',
+          email: 'tierce@biocoop-exemple.fr',
+          status: 'En négociation',
+          notes: 'Intéressé par un premier colis test Perles + Tagliatelles Bio.'
+        },
+        {
+          id: 'st_5',
+          centraleId: 'ct_biodis',
+          name: 'Biodis Nantes',
+          address: 'Route de Paris, 44300 Nantes',
+          contact: 'Karine Petit',
+          phone: '02 40 33 44 55',
+          email: 'nantes@biodis-exemple.fr',
+          status: 'Client',
+          notes: 'Livraison hebdomadaire via plateforme.'
+        },
+        {
+          id: 'st_6',
+          centraleId: 'ct_biodis',
+          name: 'Biodis Rennes',
+          address: 'Zone Saint-Grégoire, 35760 Rennes',
+          contact: 'Jean-Luc Martin',
+          phone: '02 99 12 34 56',
+          email: 'rennes@biodis-exemple.fr',
+          status: 'Prospect',
+          notes: 'Demande de tarifs reçue suite au salon bio.'
+        }
+      ],
+      directClients: [
+        {
+          id: 'dir_1',
+          name: 'Épicerie du Granit',
+          address: 'Place de la Mairie, 49370 Bécon-les-Granits',
+          contact: 'Isabelle Chevalier',
+          phone: '02 41 77 01 02',
+          email: 'epicerie.granit@exemple.fr',
+          status: 'Client',
+          notes: 'Partenaire local fidèle à 2 minutes de nos bureaux.'
+        },
+        {
+          id: 'dir_2',
+          name: 'Le Panier d’Anjou',
+          address: 'Rue Lenepveu, 49100 Angers',
+          contact: 'Nicolas Roux',
+          phone: '02 41 87 12 34',
+          email: 'contact@panier-anjou.fr',
+          status: 'Prospect',
+          notes: 'Boutique indépendante centre-ville. Très bon potentiel gamme Bio.'
+        }
+      ],
+      activities: [
+        {
+          id: 'act_1',
+          targetType: 'store',
+          targetId: 'st_1',
+          type: 'Animation / Dégustation',
+          date: new Date().toISOString().split('T')[0],
+          amount: 420,
+          status: 'Terminé',
+          notes: 'Dégustation Pad Thai au konjac Bio. Très bon accueil des clients.',
+          authorId: 'usr_helene',
+          authorName: 'Hélène Marionneau'
+        },
+        {
+          id: 'act_2',
+          targetType: 'centrale',
+          targetId: 'ct_biodis',
+          type: 'Commande',
+          date: new Date().toISOString().split('T')[0],
+          amount: 2850,
+          status: 'En cours',
+          notes: 'Réassort palette Nouilles et Tagliatelles Bio.',
+          authorId: 'usr_nhung',
+          authorName: "Nhung N'Guyen Déroche"
+        },
+        {
+          id: 'act_3',
+          targetType: 'direct',
+          targetId: 'dir_2',
+          type: 'Prospection',
+          date: new Date().toISOString().split('T')[0],
+          amount: 0,
+          status: 'À faire',
+          notes: 'Passer déposer le catalogue et un kit d’échantillons.',
+          authorId: 'usr_helene',
+          authorName: 'Hélène Marionneau'
+        }
+      ],
+      products: [
+        { id: 'p1', ref: 'FK-BIO-N12', name: 'Nouilles Konjac Bio', range: 'Bio', packaging: 'Carton de 12 sachets', price: 24.50, stock: 85, alert: 20 },
+        { id: 'p2', ref: 'FK-BIO-R12', name: 'Riz Konjac Bio', range: 'Bio', packaging: 'Carton de 12 sachets', price: 24.50, stock: 16, alert: 20 },
+        { id: 'p3', ref: 'FK-BIO-P12', name: 'Perles Konjac Bio', range: 'Bio', packaging: 'Carton de 12 sachets', price: 26.00, stock: 42, alert: 15 },
+        { id: 'p4', ref: 'FK-BIO-T12', name: 'Tagliatelles Konjac Bio', range: 'Bio', packaging: 'Carton de 12 sachets', price: 25.20, stock: 12, alert: 15 },
+        { id: 'p5', ref: 'FK-CL-N12', name: 'Nouilles Konjac Classique', range: 'Classique', packaging: 'Carton de 12 sachets', price: 18.90, stock: 110, alert: 25 },
+        { id: 'p6', ref: 'FK-CL-R12', name: 'Riz Konjac Classique', range: 'Classique', packaging: 'Carton de 12 sachets', price: 18.90, stock: 64, alert: 25 }
+      ]
+    };
+
+    let db = loadDB();
+    let currentUser = null;
+    let currentPage = 'clients';
+    let clientFilterMode = 'all';
+    let selectedCentraleId = null;
+    let charts = {};
+
+    const NAV_ITEMS = [
+      { id: 'clients', label: 'Fiches Clients', short: 'Clients', icon: 'users' },
+      { id: 'activities', label: 'Activité commerciale', short: 'Activité', icon: 'briefcase' },
+      { id: 'products', label: 'Produits', short: 'Produits', icon: 'package' },
+      { id: 'stats', label: 'Statistiques', short: 'Stats', icon: 'bar-chart-3' },
+      { id: 'settings', label: 'Paramétrage', short: 'Réglages', icon: 'settings' }
+    ];
+
+    function sanitizeUsersList(users) {
+      const list = Array.isArray(users) ? structuredClone(users) : [];
+      DEFAULT_USERS.forEach(def => {
+        const existing = list.find(u => u.id === def.id);
+        if (!existing) {
+          list.unshift(structuredClone(def));
+        } else {
+          existing.role = def.role;
+          existing.accessLevel = 'admin';
+          existing.systemAccount = true;
+          delete existing.note;
+          delete existing.shareholder;
+        }
+      });
+      return list;
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('france_konjac_crm_v2_hierarchique');
+        const parsed = raw ? JSON.parse(raw) : structuredClone(DEFAULT_DATA);
+        const merged = { ...structuredClone(DEFAULT_DATA), ...parsed };
+        merged.users = sanitizeUsersList(merged.users);
+        return merged;
+      } catch (e) {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveDB() {
+      db.users = sanitizeUsersList(db.users);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    // ================= AUTHENTIFICATION PAR CODE PIN =================
+    function getSessionUser() {
+      const savedId = sessionStorage.getItem(SESSION_KEY);
+      if (!savedId) return null;
+      return db.users.find(u => u.id === savedId && u.active !== false) || null;
+    }
+
+    function renderSessionUI() {
+      if (!currentUser) return;
+      document.getElementById('session-user-name').textContent = currentUser.name;
+      const roleLabel = currentUser.status ? `${currentUser.role} · ${currentUser.status}` : currentUser.role;
+      document.getElementById('session-user-role').textContent = roleLabel;
+      document.getElementById('mobile-user-badge').textContent = currentUser.name.split(' ')[0];
+
+      const missionsEl = document.getElementById('session-user-missions');
+      const missions = Array.isArray(currentUser.missions) ? currentUser.missions : [];
+      missionsEl.innerHTML = missions.slice(0, 3).map(m =>
+        `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200 border border-white/10 truncate max-w-[130px]">${m}</span>`
+      ).join('') + (missions.length > 3 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-[#7FB86E]">+${missions.length - 3}</span>` : '');
+    }
+
+    function showLockScreen() {
+      document.getElementById('auth-lock-screen').classList.remove('hidden');
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      setTimeout(() => document.getElementById('pin-input').focus(), 50);
+      lucide.createIcons();
+    }
+
+    function hideLockScreen() {
+      document.getElementById('auth-lock-screen').classList.add('hidden');
+    }
+
+    function lockSession() {
+      currentUser = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      showLockScreen();
+      showToast('Session verrouillée');
+    }
+
+    function appendPinDigit(digit) {
+      const input = document.getElementById('pin-input');
+      if (input.value.length < 8) {
+        input.value += digit;
+        document.getElementById('pin-error').classList.add('hidden');
+      }
+    }
+
+    function clearPinInput() {
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+    }
+
+    function backspacePin() {
+      const input = document.getElementById('pin-input');
+      input.value = input.value.slice(0, -1);
+    }
+
+    function submitPinForm(e) {
+      e.preventDefault();
+      const pin = document.getElementById('pin-input').value.trim();
+      const user = db.users.find(u => String(u.pin) === pin && u.active !== false);
+
+      if (!user) {
+        const err = document.getElementById('pin-error');
+        err.classList.remove('hidden');
+        err.classList.remove('shake');
+        void err.offsetWidth;
+        err.classList.add('shake');
+        document.getElementById('pin-input').value = '';
+        return;
+      }
+
+      currentUser = user;
+      sessionStorage.setItem(SESSION_KEY, user.id);
+      hideLockScreen();
+      renderSessionUI();
+      navigate(currentPage);
+      showToast(`Bienvenue, ${user.name}`);
+    }
+
+    function canManageTeam() {
+      return currentUser && currentUser.accessLevel === 'admin';
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => toast.classList.remove('translate-y-[-20px]', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-y-[-20px]', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2500);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      document.getElementById('confirm-btn-yes').onclick = () => {
+        onConfirm();
+        closeModal('modal-confirm');
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Client' || status === 'Terminé') return 'bg-brand-50 text-[#4b7e3c] border-brand-200';
+      if (status === 'En négociation' || status === 'En cours') return 'bg-blue-50 text-blue-700 border-blue-200';
+      return 'bg-bordeaux-50 text-[#6E141C] border-bordeaux-200';
+    }
+
+    // ================= NAVIGATION =================
+    function renderNavigation() {
+      document.getElementById('desktop-nav').innerHTML = NAV_ITEMS.map(item => {
+        const active = item.id === currentPage;
+        return `
+          <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition ${active ? 'bg-[#7FB86E] text-[#0B203B] shadow-sm font-semibold' : 'text-slate-300 hover:bg-white/10 hover:text-white'}">
+            <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+            ${item.label}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('mobile-nav').innerHTML = NAV_ITEMS.map(item => {
+        const active = item.id === currentPage;
+        return `
+          <button onclick="navigate('${item.id}')" class="flex flex-col items-center justify-center flex-1 h-full gap-1 transition ${active ? 'text-[#0B203B] border-t-2 border-[#7FB86E]' : 'text-slate-400 hover:text-slate-600'}">
+            <i data-lucide="${item.icon}" class="w-5 h-5 ${active ? 'stroke-[2.5] text-[#0B203B]' : ''}"></i>
+            <span class="text-[10px] font-medium">${item.short}</span>
+          </button>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function navigate(pageId) {
+      currentPage = pageId;
+      document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`page-${pageId}`).classList.remove('hidden');
+
+      const navItem = NAV_ITEMS.find(i => i.id === pageId);
+      document.getElementById('mobile-page-title').textContent = navItem ? navItem.label : '';
+
+      renderNavigation();
+
+      if (pageId === 'clients') {
+        if (selectedCentraleId) renderCentraleDetail();
+        else renderClientsOverview();
+      }
+      if (pageId === 'activities') renderActivities();
+      if (pageId === 'products') renderProducts();
+      if (pageId === 'stats') renderStats();
+      if (pageId === 'settings') renderSettings();
+    }
+
+    // ================= PAGE 1 : VUE PRINCIPALE =================
+    function setClientFilter(mode) {
+      clientFilterMode = mode;
+      document.querySelectorAll('#client-quick-filters .filter-pill').forEach(btn => {
+        if (btn.dataset.filter === mode) {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-[#0B203B] shadow-sm';
+        } else {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+      renderClientsOverview();
+    }
+
+    function renderClientsOverview() {
+      document.getElementById('clients-overview').classList.remove('hidden');
+      document.getElementById('centrale-detail-view').classList.add('hidden');
+
+      const query = (document.getElementById('global-client-search').value || '').toLowerCase();
+      const showCentrales = clientFilterMode === 'all' || clientFilterMode === 'centrales';
+      const showDirects = clientFilterMode === 'all' || clientFilterMode === 'directs';
+
+      document.getElementById('section-centrales').classList.toggle('hidden', !showCentrales);
+      document.getElementById('section-directs').classList.toggle('hidden', !showDirects);
+
+      // Centrales
+      const filteredCentrales = db.centrales.filter(ct => {
+        if (!query) return true;
+        const matchSelf = ct.name.toLowerCase().includes(query) || (ct.contact || '').toLowerCase().includes(query);
+        const matchStore = db.affiliatedStores.some(s => s.centraleId === ct.id && (s.name.toLowerCase().includes(query) || (s.address || '').toLowerCase().includes(query)));
+        return matchSelf || matchStore;
+      });
+
+      document.getElementById('count-centrales').textContent = `${filteredCentrales.length} réseau(x)`;
+      const cGrid = document.getElementById('centrales-grid');
+      if (filteredCentrales.length === 0) {
+        cGrid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 text-sm">Aucune centrale trouvée.</div>`;
+      } else {
+        cGrid.innerHTML = filteredCentrales.map(ct => {
+          const stores = db.affiliatedStores.filter(s => s.centraleId === ct.id);
+          const clientsCount = stores.filter(s => s.status === 'Client').length;
+          const prospectsCount = stores.length - clientsCount;
+          return `
+            <div onclick="openCentraleDetail('${ct.id}')" class="group cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:border-[#7FB86E] hover:shadow-md transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-[#0B203B]/5 text-[#0B203B] flex items-center justify-center group-hover:bg-[#0B203B] group-hover:text-[#7FB86E] transition">
+                      <i data-lucide="building-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <h4 class="font-bold text-lg text-[#0B203B] group-hover:text-[#4b7e3c] transition">${ct.name}</h4>
+                      <span class="text-xs text-slate-500">${ct.contact || 'Siège / Centrale'}</span>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400 group-hover:text-[#0B203B] group-hover:translate-x-0.5 transition"></i>
+                </div>
+              </div>
+              <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#0B203B] bg-[#0B203B]/5 px-2.5 py-1 rounded-full">
+                  ${stores.length} magasin${stores.length > 1 ? 's' : ''}
+                </span>
+                <span class="text-slate-500">
+                  <strong class="text-[#4b7e3c]">${clientsCount}</strong> client${clientsCount > 1 ? 's' : ''} · <strong class="text-[#6E141C]">${prospectsCount}</strong> prospect${prospectsCount > 1 ? 's' : ''}
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Clients directs
+      const filteredDirects = db.directClients.filter(d => {
+        if (!query) return true;
+        return d.name.toLowerCase().includes(query) || (d.address || '').toLowerCase().includes(query) || (d.contact || '').toLowerCase().includes(query);
+      });
+
+      document.getElementById('count-directs').textContent = `${filteredDirects.length} magasin(s)`;
+      const dGrid = document.getElementById('directs-grid');
+      if (filteredDirects.length === 0) {
+        dGrid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 text-sm">Aucun client direct trouvé.</div>`;
+      } else {
+        dGrid.innerHTML = filteredDirects.map(d => `
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h4 class="font-bold text-[#0B203B] leading-snug">${d.name}</h4>
+                <span class="shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(d.status)}">${d.status}</span>
+              </div>
+              <div class="space-y-1.5 text-sm text-slate-600 mt-2">
+                ${d.contact ? `<p class="flex items-center gap-2"><i data-lucide="user" class="w-4 h-4 text-slate-400"></i> ${d.contact}</p>` : ''}
+                ${d.address ? `<p class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i> ${d.address}</p>` : ''}
+                ${d.phone ? `<p class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-slate-400"></i> ${d.phone}</p>` : ''}
+              </div>
+              ${d.notes ? `<p class="mt-3 text-xs text-slate-500 bg-cream-50 p-2.5 rounded-xl border border-cream-100 italic">"${d.notes}"</p>` : ''}
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-4 mt-4 border-t border-slate-100">
+              <div class="flex gap-1.5">
+                ${d.phone ? `<a href="tel:${d.phone.replace(/\s+/g,'')}" title="Appeler" class="p-2 rounded-xl bg-brand-50 text-[#4b7e3c] hover:bg-brand-100 transition"><i data-lucide="phone" class="w-4 h-4"></i></a>` : ''}
+                ${d.email ? `<a href="mailto:${d.email}" title="Email" class="p-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 transition"><i data-lucide="mail" class="w-4 h-4"></i></a>` : ''}
+                <button onclick="openActivityModal('direct', '${d.id}')" title="Nouvelle activité" class="px-2.5 py-1.5 rounded-xl bg-[#0B203B]/5 text-[#0B203B] hover:bg-[#0B203B]/10 text-xs font-semibold transition flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Activité</button>
+              </div>
+              <div class="flex gap-1">
+                <button onclick="openDirectModal('${d.id}')" title="Modifier" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 transition"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button onclick="deleteDirect('${d.id}')" title="Supprimer" class="p-2 rounded-xl text-[#6E141C] hover:bg-bordeaux-50 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    // ================= PAGE 1B : VUE DÉTAILLÉE CENTRALE =================
+    function openCentraleDetail(centraleId) {
+      selectedCentraleId = centraleId;
+      document.getElementById('store-search').value = '';
+      document.getElementById('store-filter-status').value = '';
+      renderCentraleDetail();
+    }
+
+    function closeCentraleDetail() {
+      selectedCentraleId = null;
+      renderClientsOverview();
+    }
+
+    function renderCentraleDetail() {
+      const ct = db.centrales.find(c => c.id === selectedCentraleId);
+      if (!ct) return closeCentraleDetail();
+
+      document.getElementById('clients-overview').classList.add('hidden');
+      document.getElementById('centrale-detail-view').classList.remove('hidden');
+
+      document.getElementById('detail-breadcrumb-name').textContent = ct.name;
+      document.getElementById('detail-centrale-name').textContent = ct.name;
+      document.getElementById('btn-add-store-label').textContent = `Ajouter un magasin dans ${ct.name}`;
+
+      const infos = [];
+      if (ct.contact) infos.push(`<span class="flex items-center gap-1.5"><i data-lucide="user" class="w-4 h-4 text-[#7FB86E]"></i> ${ct.contact}</span>`);
+      if (ct.phone) infos.push(`<a href="tel:${ct.phone.replace(/\s+/g,'')}" class="flex items-center gap-1.5 hover:text-[#0B203B]"><i data-lucide="phone" class="w-4 h-4 text-[#7FB86E]"></i> ${ct.phone}</a>`);
+      if (ct.email) infos.push(`<a href="mailto:${ct.email}" class="flex items-center gap-1.5 hover:text-[#0B203B]"><i data-lucide="mail" class="w-4 h-4 text-[#7FB86E]"></i> ${ct.email}</a>`);
+      document.getElementById('detail-centrale-infos').innerHTML = infos.join('');
+
+      const notesEl = document.getElementById('detail-centrale-notes');
+      if (ct.notes) {
+        notesEl.textContent = `"${ct.notes}"`;
+        notesEl.classList.remove('hidden');
+      } else {
+        notesEl.classList.add('hidden');
+      }
+
+      renderCentraleStores();
+    }
+
+    function renderCentraleStores() {
+      const query = (document.getElementById('store-search').value || '').toLowerCase();
+      const statusFilter = document.getElementById('store-filter-status').value;
+
+      const stores = db.affiliatedStores.filter(s => {
+        if (s.centraleId !== selectedCentraleId) return false;
+        const matchStatus = !statusFilter || s.status === statusFilter;
+        const matchQuery = !query || s.name.toLowerCase().includes(query) || (s.address || '').toLowerCase().includes(query) || (s.contact || '').toLowerCase().includes(query);
+        return matchStatus && matchQuery;
+      });
+
+      document.getElementById('detail-stores-count').textContent = stores.length;
+      const grid = document.getElementById('detail-stores-grid');
+
+      if (stores.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 text-sm">Aucun magasin trouvé dans ce réseau.</div>`;
+        return;
+      }
+
+      grid.innerHTML = stores.map(s => `
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h4 class="font-bold text-[#0B203B] text-base">${s.name}</h4>
+              <span class="shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(s.status)}">${s.status}</span>
+            </div>
+            <div class="space-y-1.5 text-sm text-slate-600 mt-2">
+              ${s.contact ? `<p class="flex items-center gap-2"><i data-lucide="user" class="w-4 h-4 text-slate-400"></i> ${s.contact}</p>` : ''}
+              ${s.address ? `<p class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i> ${s.address}</p>` : ''}
+              ${s.phone ? `<p class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-slate-400"></i> ${s.phone}</p>` : ''}
+            </div>
+            ${s.notes ? `<p class="mt-3 text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl italic">"${s.notes}"</p>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-4 mt-4 border-t border-slate-100">
+            <div class="flex items-center gap-1.5">
+              ${s.phone ? `<a href="tel:${s.phone.replace(/\s+/g,'')}" title="Appeler" class="p-2 rounded-xl bg-brand-50 text-[#4b7e3c] hover:bg-brand-100 transition"><i data-lucide="phone" class="w-4 h-4"></i></a>` : ''}
+              ${s.email ? `<a href="mailto:${s.email}" title="Email" class="p-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 transition"><i data-lucide="mail" class="w-4 h-4"></i></a>` : ''}
+              <button onclick="openActivityModal('store', '${s.id}')" class="px-2.5 py-1.5 rounded-xl bg-[#0B203B]/5 text-[#0B203B] hover:bg-[#0B203B]/10 text-xs font-semibold transition flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Activité
+              </button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="openStoreModal('${s.centraleId}', '${s.id}')" title="Modifier" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 transition"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              <button onclick="deleteStore('${s.id}')" title="Supprimer" class="p-2 rounded-xl text-[#6E141C] hover:bg-bordeaux-50 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // ================= CRUD CENTRALES =================
+    function openCentraleModal(id = null) {
+      document.getElementById('modal-centrale-title').textContent = id ? 'Modifier la centrale' : 'Nouvelle Centrale / Réseau';
+      const ct = id ? db.centrales.find(c => c.id === id) : null;
+      document.getElementById('centrale-id').value = ct ? ct.id : '';
+      document.getElementById('centrale-name').value = ct ? ct.name : '';
+      document.getElementById('centrale-contact').value = ct ? (ct.contact || '') : '';
+      document.getElementById('centrale-phone').value = ct ? (ct.phone || '') : '';
+      document.getElementById('centrale-email').value = ct ? (ct.email || '') : '';
+      document.getElementById('centrale-notes').value = ct ? (ct.notes || '') : '';
+      document.getElementById('modal-centrale').classList.remove('hidden');
+    }
+
+    function saveCentrale(e) {
+      e.preventDefault();
+      const id = document.getElementById('centrale-id').value;
+      const data = {
+        id: id || 'ct_' + Date.now(),
+        name: document.getElementById('centrale-name').value.trim(),
+        contact: document.getElementById('centrale-contact').value.trim(),
+        phone: document.getElementById('centrale-phone').value.trim(),
+        email: document.getElementById('centrale-email').value.trim(),
+        notes: document.getElementById('centrale-notes').value.trim()
+      };
+      if (id) {
+        const idx = db.centrales.findIndex(c => c.id === id);
+        if (idx !== -1) db.centrales[idx] = data;
+        showToast('Centrale mise à jour');
+      } else {
+        db.centrales.unshift(data);
+        showToast('Nouvelle centrale ajoutée');
+      }
+      saveDB();
+      closeModal('modal-centrale');
+      if (selectedCentraleId === id && id) renderCentraleDetail();
+      else renderClientsOverview();
+    }
+
+    function deleteCentrale(id) {
+      const storeCount = db.affiliatedStores.filter(s => s.centraleId === id).length;
+      showConfirm('Supprimer cette centrale ?', `Cette action supprimera la centrale ainsi que ses ${storeCount} magasin(s) rattaché(s).`, () => {
+        db.centrales = db.centrales.filter(c => c.id !== id);
+        db.affiliatedStores = db.affiliatedStores.filter(s => s.centraleId !== id);
+        saveDB();
+        selectedCentraleId = null;
+        renderClientsOverview();
+        showToast('Centrale supprimée');
+      });
+    }
+
+    // ================= CRUD MAGASINS AFFILIÉS =================
+    function openStoreModal(centraleId, storeId = null) {
+      const ct = db.centrales.find(c => c.id === centraleId);
+      document.getElementById('modal-store-title').textContent = storeId ? 'Modifier le magasin' : `Ajouter un magasin (${ct ? ct.name : ''})`;
+      const s = storeId ? db.affiliatedStores.find(x => x.id === storeId) : null;
+      document.getElementById('store-id').value = s ? s.id : '';
+      document.getElementById('store-centraleId').value = centraleId;
+      document.getElementById('store-name').value = s ? s.name : '';
+      document.getElementById('store-status').value = s ? s.status : 'Prospect';
+      document.getElementById('store-contact').value = s ? (s.contact || '') : '';
+      document.getElementById('store-phone').value = s ? (s.phone || '') : '';
+      document.getElementById('store-email').value = s ? (s.email || '') : '';
+      document.getElementById('store-address').value = s ? (s.address || '') : '';
+      document.getElementById('store-notes').value = s ? (s.notes || '') : '';
+      document.getElementById('modal-store').classList.remove('hidden');
+    }
+
+    function saveStore(e) {
+      e.preventDefault();
+      const id = document.getElementById('store-id').value;
+      const data = {
+        id: id || 'st_' + Date.now(),
+        centraleId: document.getElementById('store-centraleId').value,
+        name: document.getElementById('store-name').value.trim(),
+        status: document.getElementById('store-status').value,
+        contact: document.getElementById('store-contact').value.trim(),
+        phone: document.getElementById('store-phone').value.trim(),
+        email: document.getElementById('store-email').value.trim(),
+        address: document.getElementById('store-address').value.trim(),
+        notes: document.getElementById('store-notes').value.trim()
+      };
+      if (id) {
+        const idx = db.affiliatedStores.findIndex(x => x.id === id);
+        if (idx !== -1) db.affiliatedStores[idx] = data;
+        showToast('Magasin mis à jour');
+      } else {
+        db.affiliatedStores.unshift(data);
+        showToast('Magasin ajouté au réseau');
+      }
+      saveDB();
+      closeModal('modal-store');
+      renderCentraleStores();
+    }
+
+    function deleteStore(id) {
+      showConfirm('Supprimer ce magasin ?', 'Cette fiche magasin sera définitivement retirée du réseau.', () => {
+        db.affiliatedStores = db.affiliatedStores.filter(s => s.id !== id);
+        saveDB();
+        renderCentraleStores();
+        showToast('Magasin supprimé');
+      });
+    }
+
+    // ================= CRUD CLIENTS DIRECTS =================
+    function openDirectModal(id = null) {
+      document.getElementById('modal-direct-title').textContent = id ? 'Modifier le client direct' : 'Nouveau Client Direct';
+      const d = id ? db.directClients.find(x => x.id === id) : null;
+      document.getElementById('direct-id').value = d ? d.id : '';
+      document.getElementById('direct-name').value = d ? d.name : '';
+      document.getElementById('direct-status').value = d ? d.status : 'Prospect';
+      document.getElementById('direct-contact').value = d ? (d.contact || '') : '';
+      document.getElementById('direct-phone').value = d ? (d.phone || '') : '';
+      document.getElementById('direct-email').value = d ? (d.email || '') : '';
+      document.getElementById('direct-address').value = d ? (d.address || '') : '';
+      document.getElementById('direct-notes').value = d ? (d.notes || '') : '';
+      document.getElementById('modal-direct').classList.remove('hidden');
+    }
+
+    function saveDirect(e) {
+      e.preventDefault();
+      const id = document.getElementById('direct-id').value;
+      const data = {
+        id: id || 'dir_' + Date.now(),
+        name: document.getElementById('direct-name').value.trim(),
+        status: document.getElementById('direct-status').value,
+        contact: document.getElementById('direct-contact').value.trim(),
+        phone: document.getElementById('direct-phone').value.trim(),
+        email: document.getElementById('direct-email').value.trim(),
+        address: document.getElementById('direct-address').value.trim(),
+        notes: document.getElementById('direct-notes').value.trim()
+      };
+      if (id) {
+        const idx = db.directClients.findIndex(x => x.id === id);
+        if (idx !== -1) db.directClients[idx] = data;
+        showToast('Client direct mis à jour');
+      } else {
+        db.directClients.unshift(data);
+        showToast('Nouveau client direct ajouté');
+      }
+      saveDB();
+      closeModal('modal-direct');
+      renderClientsOverview();
+    }
+
+    function deleteDirect(id) {
+      showConfirm('Supprimer ce client direct ?', 'Cette fiche magasin local sera supprimée.', () => {
+        db.directClients = db.directClients.filter(x => x.id !== id);
+        saveDB();
+        renderClientsOverview();
+        showToast('Client direct supprimé');
+      });
+    }
+
+    // ================= PAGE 2 : ACTIVITÉ COMMERCIALE =================
+    function resolveTargetLabel(targetType, targetId) {
+      if (targetType === 'centrale') {
+        const ct = db.centrales.find(c => c.id === targetId);
+        return ct ? { label: `${ct.name} (Centrale)`, badge: 'Centrale' } : { label: 'Centrale supprimée', badge: 'Inconnu' };
+      }
+      if (targetType === 'store') {
+        const st = db.affiliatedStores.find(s => s.id === targetId);
+        if (!st) return { label: 'Magasin supprimé', badge: 'Inconnu' };
+        const ct = db.centrales.find(c => c.id === st.centraleId);
+        return { label: st.name, badge: ct ? ct.name : 'Réseau' };
+      }
+      const dir = db.directClients.find(d => d.id === targetId);
+      return dir ? { label: dir.name, badge: 'Client direct' } : { label: 'Client supprimé', badge: 'Inconnu' };
+    }
+
+    function openActivityModal(preType = null, preId = null) {
+      const sel = document.getElementById('activity-target');
+      let html = '';
+
+      if (db.centrales.length > 0) {
+        html += `<optgroup label="Centrales d'achat (Sièges)">`;
+        db.centrales.forEach(ct => { html += `<option value="centrale::${ct.id}">${ct.name} — Siège</option>`; });
+        html += `</optgroup>`;
+      }
+
+      db.centrales.forEach(ct => {
+        const stores = db.affiliatedStores.filter(s => s.centraleId === ct.id);
+        if (stores.length > 0) {
+          html += `<optgroup label="Magasins ${ct.name}">`;
+          stores.forEach(s => { html += `<option value="store::${s.id}">${s.name}</option>`; });
+          html += `</optgroup>`;
+        }
+      });
+
+      if (db.directClients.length > 0) {
+        html += `<optgroup label="Clients directs (Indépendants)">`;
+        db.directClients.forEach(d => { html += `<option value="direct::${d.id}">${d.name}</option>`; });
+        html += `</optgroup>`;
+      }
+
+      sel.innerHTML = html;
+      if (preType && preId) sel.value = `${preType}::${preId}`;
+
+      document.getElementById('activity-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('activity-amount').value = '';
+      document.getElementById('activity-notes').value = '';
+      document.getElementById('modal-activity').classList.remove('hidden');
+    }
+
+    function saveActivity(e) {
+      e.preventDefault();
+      const [targetType, targetId] = document.getElementById('activity-target').value.split('::');
+      db.activities.unshift({
+        id: 'act_' + Date.now(),
+        targetType,
+        targetId,
+        type: document.getElementById('activity-type').value,
+        date: document.getElementById('activity-date').value,
+        amount: parseFloat(document.getElementById('activity-amount').value) || 0,
+        status: document.getElementById('activity-status').value,
+        notes: document.getElementById('activity-notes').value.trim(),
+        authorId: currentUser ? currentUser.id : null,
+        authorName: currentUser ? currentUser.name : 'Équipe'
+      });
+      saveDB();
+      closeModal('modal-activity');
+      if (currentPage === 'activities') renderActivities();
+      showToast('Action commerciale enregistrée');
+    }
+
+    function renderActivities() {
+      const fStatus = document.getElementById('activity-filter-status').value;
+      const fType = document.getElementById('activity-filter-type').value;
+      const memberSelect = document.getElementById('activity-filter-member');
+      const currentMemberFilter = memberSelect.value;
+
+      memberSelect.innerHTML = `<option value="">Tous les membres</option>` + db.users.map(u =>
+        `<option value="${u.id}" ${currentMemberFilter === u.id ? 'selected' : ''}>${u.name}</option>`
+      ).join('');
+
+      const fMember = memberSelect.value;
+      const list = document.getElementById('activities-list');
+
+      const filtered = db.activities
+        .filter(a => (!fStatus || a.status === fStatus) && (!fType || a.type === fType) && (!fMember || a.authorId === fMember))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center py-12 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">Aucune action commerciale trouvée.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(a => {
+        const target = resolveTargetLabel(a.targetType, a.targetId);
+        const formattedDate = a.date ? new Date(a.date).toLocaleDateString('fr-FR') : '';
+        const authorLabel = a.authorName || (db.users.find(u => u.id === a.authorId)?.name) || 'Équipe';
+        return `
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-[#0B203B]">${target.label}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 text-[#4b7e3c] border border-brand-200">${target.badge}</span>
+                <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${a.type}</span>
+                <span class="text-xs text-slate-400 flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${formattedDate}</span>
+                <span class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <i data-lucide="user-check" class="w-3 h-3 text-[#7FB86E]"></i> ${authorLabel}
+                </span>
+              </div>
+              ${a.notes ? `<p class="text-sm text-slate-600">${a.notes}</p>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              ${a.amount > 0 ? `<span class="font-bold text-[#0B203B] text-sm whitespace-nowrap">${Number(a.amount).toLocaleString('fr-FR')} € HT</span>` : ''}
+              <select onchange="quickUpdateActivityStatus('${a.id}', this.value)" class="text-xs font-medium px-2.5 py-1.5 rounded-xl border focus:outline-none ${getStatusBadgeClass(a.status)}">
+                <option value="À faire" ${a.status === 'À faire' ? 'selected' : ''}>À faire</option>
+                <option value="En cours" ${a.status === 'En cours' ? 'selected' : ''}>En cours</option>
+                <option value="Terminé" ${a.status === 'Terminé' ? 'selected' : ''}>Terminé</option>
+              </select>
+              <button onclick="deleteActivity('${a.id}')" class="p-1.5 text-slate-400 hover:text-[#6E141C] hover:bg-bordeaux-50 rounded-lg transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function quickUpdateActivityStatus(id, newStatus) {
+      const a = db.activities.find(x => x.id === id);
+      if (a) { a.status = newStatus; saveDB(); renderActivities(); showToast('Statut mis à jour'); }
+    }
+
+    function deleteActivity(id) {
+      showConfirm('Supprimer cette action ?', 'Cette action commerciale sera retirée.', () => {
+        db.activities = db.activities.filter(a => a.id !== id);
+        saveDB(); renderActivities(); showToast('Action supprimée');
+      });
+    }
+
+    // ================= PAGE 3 : PRODUITS =================
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      const alertBanner = document.getElementById('stock-alert-banner');
+      const lowStockItems = db.products.filter(p => p.stock <= p.alert);
+
+      if (lowStockItems.length > 0) {
+        alertBanner.classList.remove('hidden');
+        document.getElementById('stock-alert-text').textContent = `${lowStockItems.length} produit(s) en stock bas : ${lowStockItems.map(i => i.name).join(', ')}.`;
+      } else {
+        alertBanner.classList.add('hidden');
+      }
+
+      grid.innerHTML = db.products.map(p => {
+        const isLow = p.stock <= p.alert;
+        const isBio = p.range === 'Bio';
+        return `
+          <div class="bg-white rounded-2xl p-5 shadow-sm border ${isLow ? 'border-[#6E141C] ring-1 ring-[#6E141C]/20' : 'border-slate-200/80'} flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <span class="text-xs font-mono text-slate-400">${p.ref}</span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isBio ? 'bg-brand-50 text-[#4b7e3c] border border-brand-200' : 'bg-slate-100 text-slate-600'}">${p.range}</span>
+              </div>
+              <h3 class="font-bold text-[#0B203B] text-base">${p.name}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${p.packaging || ''}</p>
+              <p class="text-lg font-bold text-[#0B203B] mt-3">${Number(p.price).toFixed(2)} € <span class="text-xs font-normal text-slate-400">HT / carton</span></p>
+            </div>
+            <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+              <div>
+                <p class="text-[11px] text-slate-400 uppercase font-semibold">Stock actuel</p>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="text-xl font-bold ${isLow ? 'text-[#6E141C]' : 'text-[#0B203B]'}">${p.stock}</span>
+                  ${isLow ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bordeaux-50 text-[#6E141C] border border-bordeaux-200">Alerte ≤ ${p.alert}</span>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="adjustStock('${p.id}', -1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0B203B] font-bold text-lg flex items-center justify-center transition active:scale-90">-</button>
+                <button onclick="adjustStock('${p.id}', 1)" class="w-9 h-9 rounded-xl bg-[#0B203B] hover:bg-[#163358] text-[#7FB86E] font-bold text-lg flex items-center justify-center transition active:scale-90">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function adjustStock(id, delta) {
+      const p = db.products.find(x => x.id === id);
+      if (p) { p.stock = Math.max(0, p.stock + delta); saveDB(); renderProducts(); }
+    }
+
+    function openProductModal() {
+      document.getElementById('modal-product').classList.remove('hidden');
+    }
+
+    function saveProduct(e) {
+      e.preventDefault();
+      db.products.push({
+        id: 'p_' + Date.now(),
+        ref: document.getElementById('product-ref').value.trim(),
+        range: document.getElementById('product-range').value,
+        name: document.getElementById('product-name').value.trim(),
+        packaging: document.getElementById('product-packaging').value.trim(),
+        price: parseFloat(document.getElementById('product-price').value) || 0,
+        stock: parseInt(document.getElementById('product-stock').value) || 0,
+        alert: parseInt(document.getElementById('product-alert').value) || 15
+      });
+      saveDB();
+      closeModal('modal-product');
+      renderProducts();
+      showToast('Produit ajouté');
+    }
+
+    // ================= PAGE 4 : STATISTIQUES =================
+    function renderStats() {
+      document.getElementById('kpi-centrales').textContent = db.centrales.length;
+
+      const totalStores = db.affiliatedStores.length + db.directClients.length;
+      const totalClients = db.affiliatedStores.filter(s => s.status === 'Client').length + db.directClients.filter(d => d.status === 'Client').length;
+      const totalProspects = totalStores - totalClients;
+      document.getElementById('kpi-total-stores').textContent = totalStores;
+      document.getElementById('kpi-stores-breakdown').textContent = `${totalClients} clients · ${totalProspects} prospects / négo`;
+
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      document.getElementById('kpi-actions').textContent = db.activities.filter(a => (a.date || '').startsWith(currentMonth)).length;
+
+      const totalStockVal = db.products.reduce((sum, p) => sum + (p.stock * p.price), 0);
+      document.getElementById('kpi-stock').textContent = Math.round(totalStockVal).toLocaleString('fr-FR') + ' €';
+
+      Object.values(charts).forEach(ch => ch && ch.destroy());
+
+      // Graphique 1 : Clients vs Prospects par réseau
+      const labels = [...db.centrales.map(c => c.name), 'Clients directs'];
+      const clientCounts = [...db.centrales.map(c => db.affiliatedStores.filter(s => s.centraleId === c.id && s.status === 'Client').length), db.directClients.filter(d => d.status === 'Client').length];
+      const prospectCounts = [...db.centrales.map(c => db.affiliatedStores.filter(s => s.centraleId === c.id && s.status !== 'Client').length), db.directClients.filter(d => d.status !== 'Client').length];
+
+      charts.networks = new Chart(document.getElementById('chart-networks'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Clients fidélisés', data: clientCounts, backgroundColor: '#7FB86E', borderRadius: 6 },
+            { label: 'Prospects / En négo', data: prospectCounts, backgroundColor: '#6E141C', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } } } }
+      });
+
+      // Graphique 2 : Actions par type
+      const actCounts = {};
+      db.activities.forEach(a => { actCounts[a.type] = (actCounts[a.type] || 0) + 1; });
+      charts.activities = new Chart(document.getElementById('chart-activities'), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(actCounts),
+          datasets: [{ label: 'Actions', data: Object.values(actCounts), backgroundColor: '#0B203B', borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+      });
+
+      // Graphique 3 : Stock par gamme
+      const bioStock = db.products.filter(p => p.range === 'Bio').reduce((s, p) => s + p.stock, 0);
+      const classicStock = db.products.filter(p => p.range !== 'Bio').reduce((s, p) => s + p.stock, 0);
+      charts.stockRange = new Chart(document.getElementById('chart-stock-range'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Gamme Bio (cartons)', 'Gamme Classique (cartons)'],
+          datasets: [{ data: [bioStock, classicStock], backgroundColor: ['#7FB86E', '#0B203B'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    // ================= PAGE 5 : PARAMÉTRAGE =================
+    function renderSettings() {
+      document.getElementById('setting-name').value = db.settings.name || '';
+      document.getElementById('setting-address').value = db.settings.address || '';
+      document.getElementById('setting-managers').value = db.settings.managers || '';
+      renderTeamMembers();
+    }
+
+    function renderTeamMembers() {
+      const canManage = canManageTeam();
+      document.getElementById('btn-add-team-member').classList.toggle('hidden', !canManage);
+      document.getElementById('team-access-notice').classList.toggle('hidden', canManage);
+
+      const container = document.getElementById('team-members-list');
+      container.innerHTML = db.users.map(u => {
+        const isActive = u.active !== false;
+        const missions = Array.isArray(u.missions) ? u.missions : [];
+        const roleBadge = u.systemAccount
+          ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#0B203B]/10 text-[#0B203B] border border-[#0B203B]/20">${u.role}</span>`
+          : `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${u.status || 'Commercial'}</span>`;
+
+        return `
+          <div class="rounded-2xl p-4 border ${isActive ? 'bg-white border-slate-200/90' : 'bg-slate-50 border-slate-200 opacity-75'} flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-[#0B203B] text-sm">${u.name}</h4>
+                  <p class="text-xs text-slate-500">${u.role}</p>
+                </div>
+                <div class="flex flex-col items-end gap-1">
+                  ${roleBadge}
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${isActive ? 'bg-brand-50 text-[#4b7e3c]' : 'bg-bordeaux-50 text-[#6E141C]'}">
+                    ${isActive ? 'Actif' : 'Désactivé'}
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-[#7FB86E]"></i>
+                <span>Code PIN :</span>
+                <span class="font-mono font-bold text-[#0B203B]">${canManage ? u.pin : '••••'}</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${missions.length > 0
+                  ? missions.map(m => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-brand-50 text-[#4b7e3c] border border-brand-100">${m}</span>`).join('')
+                  : `<span class="text-[11px] text-slate-400 italic">Aucune mission affectée</span>`
+                }
+              </div>
+            </div>
+
+            ${canManage ? `
+              <div class="flex items-center justify-between pt-3 border-t border-slate-100 gap-2">
+                <button onclick="openMemberModal('${u.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
+                </button>
+                ${!u.systemAccount ? `
+                  <div class="flex items-center gap-1">
+                    <button onclick="toggleMemberActive('${u.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-medium ${isActive ? 'text-amber-700 hover:bg-amber-50' : 'text-[#4b7e3c] hover:bg-brand-50'} transition">
+                      ${isActive ? 'Désactiver' : 'Activer'}
+                    </button>
+                    <button onclick="deleteMember('${u.id}')" title="Supprimer" class="p-1.5 rounded-xl text-[#6E141C] hover:bg-bordeaux-50 transition">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                ` : `<span class="text-[11px] text-slate-400">Compte direction</span>`}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openMemberModal(memberId = null) {
+      if (!canManageTeam()) return;
+      const member = memberId ? db.users.find(u => u.id === memberId) : null;
+      document.getElementById('modal-member-title').textContent = member ? 'Modifier le membre commercial' : 'Nouveau membre commercial';
+      document.getElementById('member-id').value = member ? member.id : '';
+      document.getElementById('member-name').value = member ? member.name : '';
+      document.getElementById('member-code').value = member ? member.pin : '';
+      document.getElementById('member-status').value = member && member.status ? member.status : 'Employé(e)';
+      document.getElementById('member-status').disabled = Boolean(member && member.systemAccount);
+      document.getElementById('member-active').checked = member ? member.active !== false : true;
+      document.getElementById('member-active').disabled = Boolean(member && member.systemAccount);
+
+      const selectedMissions = member && Array.isArray(member.missions) ? member.missions : [];
+      document.querySelectorAll('.member-mission-cb').forEach(cb => {
+        cb.checked = selectedMissions.includes(cb.value);
+      });
+
+      document.getElementById('member-form-error').classList.add('hidden');
+      document.getElementById('modal-member').classList.remove('hidden');
+    }
+
+    function saveMember(e) {
+      e.preventDefault();
+      if (!canManageTeam()) return;
+
+      const id = document.getElementById('member-id').value;
+      const name = document.getElementById('member-name').value.trim();
+      const pin = document.getElementById('member-code').value.trim();
+      const status = document.getElementById('member-status').value;
+      const active = document.getElementById('member-active').checked;
+      const missions = Array.from(document.querySelectorAll('.member-mission-cb:checked')).map(cb => cb.value);
+
+      const errEl = document.getElementById('member-form-error');
+      if (!/^\d{4,8}$/.test(pin)) {
+        errEl.textContent = 'Le code d’accès doit contenir entre 4 et 8 chiffres.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const duplicate = db.users.find(u => String(u.pin) === pin && u.id !== id);
+      if (duplicate) {
+        errEl.textContent = `Ce code PIN est déjà attribué à ${duplicate.name}.`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (id) {
+        const idx = db.users.findIndex(u => u.id === id);
+        if (idx !== -1) {
+          const existing = db.users[idx];
+          db.users[idx] = {
+            ...existing,
+            name,
+            pin,
+            status: existing.systemAccount ? null : status,
+            missions,
+            active: existing.systemAccount ? true : active
+          };
+          if (currentUser && currentUser.id === id) {
+            currentUser = db.users[idx];
+            renderSessionUI();
+          }
+          showToast('Membre commercial mis à jour');
+        }
+      } else {
+        db.users.push({
+          id: 'usr_' + Date.now(),
+          name,
+          role: 'Commercial',
+          accessLevel: 'member',
+          pin,
+          status,
+          missions,
+          active,
+          systemAccount: false
+        });
+        showToast('Membre commercial ajouté');
+      }
+
+      saveDB();
+      closeModal('modal-member');
+      renderTeamMembers();
+    }
+
+    function toggleMemberActive(id) {
+      if (!canManageTeam()) return;
+      const user = db.users.find(u => u.id === id);
+      if (!user || user.systemAccount) return;
+      user.active = user.active === false ? true : false;
+      saveDB();
+      renderTeamMembers();
+      showToast(user.active ? 'Accès activé' : 'Accès désactivé');
+    }
+
+    function deleteMember(id) {
+      if (!canManageTeam()) return;
+      const user = db.users.find(u => u.id === id);
+      if (!user || user.systemAccount) return;
+      showConfirm('Supprimer ce membre ?', `Retirer l'accès de ${user.name} au CRM ?`, () => {
+        db.users = db.users.filter(u => u.id !== id);
+        saveDB();
+        renderTeamMembers();
+        showToast('Membre supprimé');
+      });
+    }
+
+    function saveCompanySettings(e) {
+      e.preventDefault();
+      db.settings.name = document.getElementById('setting-name').value.trim();
+      db.settings.address = document.getElementById('setting-address').value.trim();
+      db.settings.managers = document.getElementById('setting-managers').value.trim();
+      saveDB();
+      showToast('Paramètres enregistrés');
+    }
+
+    function exportData() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(db, null, 2));
+      const a = document.createElement('a');
+      a.href = dataStr;
+      a.download = `france-konjac-crm-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Sauvegarde JSON téléchargée');
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (parsed.centrales && parsed.affiliatedStores && parsed.directClients) {
+            db = parsed;
+            saveDB();
+            selectedCentraleId = null;
+            renderSettings();
+            showToast('Données restaurées avec succès');
+          } else {
+            showToast('Format de fichier invalide');
+          }
+        } catch (err) {
+          showToast('Erreur de lecture du fichier');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetConfirm() {
+      showConfirm('Réinitialiser les données ?', 'Toutes vos modifications seront remplacées par les données de démonstration.', () => {
+        db = structuredClone(DEFAULT_DATA);
+        saveDB();
+        selectedCentraleId = null;
+        currentUser = getSessionUser();
+        if (!currentUser) {
+          showLockScreen();
+        } else {
+          renderSessionUI();
+          renderSettings();
+        }
+        showToast('Données de démo restaurées');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      currentUser = getSessionUser();
+      if (!currentUser) {
+        showLockScreen();
+      } else {
+        hideLockScreen();
+        renderSessionUI();
+        navigate('clients');
+      }
+      lucide.createIcons();
+    });
+  </script>
 </body>
 </html>
